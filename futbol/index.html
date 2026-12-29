@@ -26,7 +26,7 @@ const op={dif:1,dur:1},NIV=['Fácil','Normal','Difícil'],DUR=[2,3.5,5];let copa
 const lee=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
 const guardar=()=>{if(C.DEMO)return;try{localStorage.setItem('futbol-resumen',copa?'Copa en curso: '+EQ[copa.eq][0]+(copa.ll?', '+FASE[copa.f].toLowerCase():', fase de grupos'):'');localStorage.setItem('futbol2-op',JSON.stringify({...op,son:C.op.son}));localStorage.setItem('futbol2-copa',JSON.stringify(copa))}catch{}};
 {const v=lee('futbol2-op')||lee('futbol-op');if(v){op.dif=v.dif in NIV?v.dif:1;op.dur=v.dur in DUR?v.dur:1}copa=lee('futbol2-copa')}
-C.alCambiar=guardar;
+C.alCambiar=guardar;C.colores('#2f8a4a');
 
 /* nombre, código, camiseta, franja, pantalón, velocidad, tiro, defensa. De a cuatro por grupo. */
 const EQ=[['Brasil','BRA','#f8d21c','','#2a5bc4',5,5,3],['China','CHN','#f4f4f4','','#d03030',3,2,3],['EE. UU.','USA','#3c58b8','','#f4f4f4',4,3,3],['Nigeria','NGA','#46d880','','#f4f4f4',5,3,2],
@@ -57,14 +57,14 @@ const portada={soft:()=>['Entrar',C.PORTAL?'Salir':''],entra(){this.t=0},tecla(_
   const hz=C.my+34;degr(0,0,C.W,hz,'#7fb4e8','#f2f8ff');degr(0,hz,C.W,C.H-hz,'#5c9a5c','#3d7a48');C.centrar(true);vela(Math.round(x-8),47,18,3,'#1a3020',.45);
   for(let j=-10;j<=10;j++)for(let i=-10;i<=10;i++){const d=Math.hypot(i,j);if(d>10)continue;let c=d>9?'#20141c':i+j>7?'#d0d4dc':'#ffffff';
     for(let k=0;k<6;k++){const q=a+k*1.2566,m=k<5?7.4:0;if(Math.hypot(i-Math.cos(q)*m,j-Math.sin(q)*m)<(k<5?2.6:2.9)&&d<=9)c='#20141c'}px(x+i,y+j,c)}
-  if(t>55){centro('Fútbol de teclas',5,'#1c2c5c',0);if(C.reloj%30<20)centro(C.tactil?'Pulsa 5':'Pulsa Enter',57,'#ffffff',1)}}};
+  if(t>55){centro('Fútbol de teclas',5,'#1c2c5c',0);if(C.reloj%30<20)centro(C.tactil?'Pulsa A':'Pulsa Enter',57,'#ffffff',1)}}};
 const menu=lista('Fútbol',()=>[...(copa?[['Continuar',()=>ir(tabla)]]:[]),
   ['Juego nuevo',()=>elige('Tu equipo',a=>{nuevaCopa(a);ir(tabla)})],['Nivel',()=>ir(nivel)],['Opciones',()=>ir(opciones)],['Instrucciones',()=>ir(ayuda)],
   ['Un partido',()=>elige('Tu equipo',a=>elige('Rival',b=>jugar(a,b,op.dif,()=>ir(menu)),a))],['Penales',()=>elige('Tu equipo',a=>elige('Rival',b=>penales(a,b,op.dif,p=>aviso(p[0]>p[1]?'¡Ganaste!':'Perdiste',EQ[a][1]+' '+p[0]+':'+p[1]+' '+EQ[b][1],p[0]>p[1],menu)),a))],...(C.PORTAL?[['Más juegos',C.salir]]:[])],()=>ir(portada));
 const nivel=lista('Nivel',()=>NIV.map((n,i)=>[(op.dif===i?'> ':'')+n,()=>{op.dif=i;guardar();ir(menu)}]),()=>ir(menu));
-const opciones=lista('Opciones',()=>[['Sonido: '+(C.op.son?'sí':'no'),C.cambioSon],['Pantalla: '+(C.op.verde?'verde':'color'),C.cambioVerde],['Tiempo: '+['corto','normal','largo'][op.dur],()=>{op.dur=(op.dur+1)%3;guardar()}]],()=>ir(menu));
-const PAG=[['Usa 2, 4, 6 y 8','para mover a','los jugadores.'],['5: pase corto.','1 y 3: pase','largo o tiro.'],['1 tira al palo','izquierdo y 3','al derecho.'],['Sin balón, corre','hacia el rival','para quitarlo.'],['5 sin balón','cambia de','jugador.']];
-const PC=[['Flechas: mover.','Z: pase corto.','Espacio: tiro.'],['De lejos, Espacio','da un pase largo.',''],['Flecha y Espacio','elige el palo','del tiro.'],['Sin balón, corre','hacia el rival','para quitarlo.'],['Z sin balón','cambia de','jugador.'],['P: pausa.','M: sonido.','F: pantalla.']],pag=()=>C.tactil?PAG:PC;
+const opciones=lista('Opciones',()=>[['Sonido: '+(C.op.son?'sí':'no'),C.cambioSon],['Gráficos: '+C.calidad,C.cambioG],['Pantalla: '+(C.op.verde?'verde':'color'),C.cambioVerde],['Tiempo: '+['corto','normal','largo'][op.dur],()=>{op.dur=(op.dur+1)%3;guardar()}]],()=>ir(menu));
+const PAG=[['Usa la cruz','para mover a','los jugadores.'],['A: pase corto.','B y C: pase','largo o tiro.'],['B tira al palo','izquierdo y C','al derecho.'],['Sin balón, corre','hacia el rival','para quitarlo.'],['A sin balón','cambia de','jugador.']];
+const PC=[['Flechas: mover.','Z: pase corto.','Espacio: tiro.'],['De lejos, Espacio','da un pase largo.',''],['Flecha y Espacio','elige el palo','del tiro.'],['Sin balón, corre','hacia el rival','para quitarlo.'],['Z sin balón','cambia de','jugador.'],['P: pausa.','M: sonido.','F: pantalla.'],['G: calidad','de los','gráficos.']],pag=()=>C.tactil?PAG:PC;
 const ayuda={p:0,soft:()=>['Más','Atrás'],entra(){this.p=0},tecla(_,k){if(k==='der'){clic();ir(menu)}else if(k==='izq'||k==='down'){clic();if(++this.p>=pag().length)ir(menu)}},toca(){this.tecla(0,'izq')},
   pinta(){fondo('Instrucciones');pag()[Math.min(this.p,pag().length-1)].forEach((l,i)=>texto(l,3,15+i*13,TINTA));pie('Más','Atrás')}};
 let sel=10;

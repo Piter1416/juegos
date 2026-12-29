@@ -308,10 +308,12 @@ $('busca').oninput=filtra;$('busca').onkeydown=e=>{if(e.key==='Enter')e.target.b
 
 /* ===== Abrir y cerrar juegos: cada uno tiene su enlace, por ejemplo #futbol ===== */
 let volverA=null,desde=null;
-const abrir=(id,el)=>{desde=el||$('pantalla');auto(false);location.hash=id};
+// en el celular el juego se abre a pantalla completa y acostado, si el navegador lo permite
+const llena=()=>{const e=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})};
+const abrir=(id,el)=>{desde=el||$('pantalla');auto(false);llena();location.hash=id};
 function ruta(){
   const j=JUEGOS.find(j=>'#'+j.id===location.hash),sala=$('sala');sala.querySelector('iframe')?.remove();
-  if(!j){const estaba=!sala.hidden;sala.hidden=true;$('pagina').inert=false;document.body.classList.remove('jugando');if(estaba){viva(arriba);datos();sucio=true;volverA?.focus({preventScroll:true})}return}
+  if(!j){const estaba=!sala.hidden;sala.hidden=true;$('pagina').inert=false;document.body.classList.remove('jugando');if(estaba){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});viva(arriba);datos();sucio=true;volverA?.focus({preventScroll:true})}return}
   volverA=document.activeElement;apaga();viva(false);$('pagina').inert=true;document.body.classList.add('jugando');
   const r=(desde||$('pantalla')).getBoundingClientRect(),px=v=>Math.max(0,v)+'px';sala.style.setProperty('--a',px(r.top));sala.style.setProperty('--b',px(innerWidth-r.right));sala.style.setProperty('--c',px(innerHeight-r.bottom));sala.style.setProperty('--d',px(r.left));sala.hidden=false;sala.classList.remove('abre');void sala.offsetWidth;sala.classList.add('abre');
   const f=crea('iframe',{name:'portal'+j.marco,title:j.nombre,allow:'fullscreen; autoplay',allowFullscreen:true});f.onload=()=>f.contentWindow?.focus();f.src=j.ruta;sala.append(f);

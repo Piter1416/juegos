@@ -1,12 +1,16 @@
-/* Pantalla del juego a ventana completa. Los botones de celular están en movil.css */
+/* Pantalla del juego a ventana completa. El mando del celular está en movil.css */
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;color:#fff;background:#0c1830;font:600 16px/1.4 "Trebuchet MS",system-ui,sans-serif;overflow:hidden}
+body{margin:0;color:#fff;background:#070b16;font:600 16px/1.4 system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 h1,.ayuda{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 
 /* En PC: solo la pantalla del juego, llenando la ventana. El tamaño del lienzo lo pone el script. */
-.con{position:fixed;left:0;top:0;width:100vw;height:100dvh;overflow:hidden;container-type:size}
+.con{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden}
 .tel{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.ala{display:none}
+.ala,#aura{display:none}
 canvas{display:block;touch-action:none}
+#lcd.cuadros{image-rendering:pixelated}
+#aviso{position:absolute;left:50%;top:14px;z-index:5;transform:translate(-50%,-70px);padding:11px 20px;border-radius:24px;background:#fff;color:#0a1020;font:600 16px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none;transition:transform .25s ease-out}
+#aviso.ver{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){#aviso{transition:none}}
