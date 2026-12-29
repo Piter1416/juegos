@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Dados</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Dados" data-botones="1:Tabla,5:Tirar"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Dice Games: cinco dados, tres tiradas, y anotar la mejor combinación. */
+const CAT=['Unos','Doses','Treses','Cuatros','Cincos','Seises','Trío','Póker','Full','Esc. corta','Esc. larga','Suma','Cinco ='];
+const vale=(d,c)=>{const n=[0,0,0,0,0,0,0];d.forEach(x=>n[x]++);const s=d.reduce((a,b)=>a+b,0),m=Math.max(...n),q=n.slice(1).map(x=>x?1:0).join('');if(c<6)return n[c+1]*(c+1);return[m>2?s:0,m>3?s:0,n.includes(3)&&n.includes(2)?25:0,/1111/.test(q)?30:0,/11111/.test(q)?40:0,s,m>4?50:0][c-6]};
+const PU={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+Juego({id:'dados',nombre:'Dados',tono:'#8a1a2a',tono2:'#4a0a18',
+ ayuda:['Tira cinco dados con {5}. Marca los que quieras guardar y vuelve a tirar, hasta tres veces.','Después elige dónde anotar. Cada casilla se usa una sola vez.','{1} muestra la tabla. Son 13 rondas y 35 puntos extra si los números suman 63.'],
+ portada(t){degr(0,0,C.W,C.H,'#8a1a2a','#4a0a18');C.centrar(true);for(let i=0;i<4;i++)dado(8+i*22,30+Math.abs(Math.sin(t*.1+i))*-6,15,1+((t>>3)*(i+3)+i)%6);C.centrar(false)},
+ robot(g,t){if(g.rod||t%16)return;if(g.f==='dados'){if(g.tir&&g.tir<3&&!g.pre){const n=[0,0,0,0,0,0,0];g.d.forEach(x=>n[x]++);const m=n.indexOf(Math.max(...n));if(Math.max(...[...g.lib()].filter(c=>c>7&&c!==11).map(c=>vale(g.d,c)),0)>24){g.tir=3;g.f='tabla';g.apunta();return}g.gu=g.d.map(x=>x===m);g.pre=1;return}g.pre=0;g.cx=5;if(g.tir<3)g.tira();else{g.f='tabla';g.apunta()}}else{g.apunta();g.tecla('5')}},
+ inicio(op){return{fija:true,tranquilo:true,d:[1,2,3,4,5],gu:[0,0,0,0,0],tir:0,cx:5,f:'dados',p:Array(13).fill(null),cy:0,rod:0,t:0,
+  lib(){return this.p.map((v,i)=>v===null?i:-1).filter(i=>i>=0)},
+  apunta(){let m=0,s=-99;for(const c of this.lib()){const v=vale(this.d,c)-(c===11?14:c<6?(c+1)*1.8:0);if(v>s)s=v,m=c}this.cy=m},
+  tira(){this.rod=16;this.tir++;C.son([[300,20],[0,20],[360,20],[0,20],[280,20],[0,20],[340,20]])},
+  total(){const a=this.p.slice(0,6).reduce((x,y)=>x+(y||0),0);return this.p.reduce((x,y)=>x+(y||0),0)+(a>=63?35:0)},
+  tecla(k){if(this.rod)return;if(k==='1'){this.f=this.f==='tabla'?'dados':'tabla';if(this.f==='tabla')this.cy=this.lib()[0]??0;return C.son('toc')}
+   if(this.f==='dados'){if(k==='left'||k==='right'){this.cx=(this.cx+(k==='left'?5:1))%6;C.son('pip')}else if(k==='down')this.cx=5;else if(k==='up'&&this.cx===5)this.cx=2;else if(k==='5'){if(this.cx===5){if(this.tir<3&&!this.gu.every(x=>x))this.tira();else{this.f='tabla';this.apunta()}}else if(this.tir){this.gu[this.cx]^=1;C.son('pop')}}}
+   else{const m=k==='down'?1:k==='up'?-1:k==='left'?-7:k==='right'?7:0;if(m){const n=this.cy+m;if(n>=0&&n<13){this.cy=n;C.son('pip')}}else if(k==='5'){if(!this.tir)return this.f='dados';if(this.p[this.cy]!==null)return C.son('mal');const v=vale(this.d,this.cy);this.p[this.cy]=v;C.son(v>20?'gana':v?'moneda':'mal');this.f='dados';this.tir=0;this.gu=[0,0,0,0,0];this.cx=5;if(!this.lib().length){const s=this.total();C.fin({titulo:'¡Terminaste!',puntos:s,gano:s>=150?true:null})}}}},
+  toca(x,y){if(this.f==='dados'){if(y>14&&y<38){const i=Math.floor((x-2)/19);if(i>=0&&i<5){this.cx=i;this.tecla('5')}}else if(y>44){if(x>66){this.tecla('1')}else{this.cx=5;this.tecla('5')}}}else{const c=(x>48?7:0)+Math.floor((y-11)/8);if(c<13&&c>=0){if(this.cy===c)this.tecla('5');else this.cy=c}}},
+  paso(){this.t++;if(this.rod){this.rod--;if(this.rod%2===0)this.d=this.d.map((v,i)=>this.gu[i]?v:1+C.ent(6));if(!this.rod){this.cx=this.tir<3?0:5;const m=vale(this.d,12)||vale(this.d,10);if(m)C.son('gana')}}},
+  pinta(){if(this.f==='dados'){for(let i=0;i<5;i++){const s=this.rod&&!this.gu[i]?C.ent(5)-3:0;dado(3+i*19,(this.gu[i]?16:20)+s,14,this.d[i],!this.tir&&!this.rod);if(this.gu[i])caja(5+i*19,36,10,2,'#ffd21f');if(this.cx===i&&!this.rod)C.cursor(2+i*19,(this.gu[i]?15:19),16,17,'#ffe27a')}
+    const s=this.tir<3&&!this.gu.every(x=>x)?(this.tir?'Otra tirada':'Tirar'):'Anotar';degr(10,42,76,13,this.cx===5?'#ff8a9a':'#c04a5a',this.cx===5?'#e0304a':'#8a2434');centro(s,45,'#ffffff',1);centro('Tirada '+Math.max(1,this.tir)+' de 3',58,'#ffc8d0')}
+   else for(let i=0;i<13;i++){const x=i>6?49:1,y=11+(i%7)*8,s=i===this.cy,v=this.p[i];if(s)caja(x-1,y,48,8,'#e0304a');texto(CAT[i],x,y,v===null?'#ffffff':'#c8808c');const n=v??(s&&this.tir?vale(this.d,i):'');texto(n,x+46-ancho(n),y,v===null?'#ffe27a':'#ffffff')}
+   if(this.f==='tabla'){texto('Total '+this.total(),49,60,'#ffd8dc')}C.marcador('Ronda '+Math.min(13,14-this.lib().length),this.total()+'')}}}});
+function dado(x,y,w,n,g){x=Math.round(x);y=Math.round(y);caja(x+1,y,w-2,w+1,'#2a0610');caja(x,y+1,w,w-1,'#2a0610');caja(x+1,y,w-2,w,g?'#d8a8b0':'#ffffff');caja(x,y+1,w,w-2,g?'#d8a8b0':'#f4f0ee');const s=(w-2)/3;for(const p of PU[n])caja(x+1+Math.round(s*(p%3)+(s-2)/2),y+1+Math.round(s*(p/3|0)+(s-2)/2),2,2,n===1?'#e0304a':'#23141a')}
+}
+</script>
+</body>
+</html>

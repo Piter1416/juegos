@@ -1,0 +1,38 @@
+/* En celular y tableta: la consola con botones, siempre acostada */
+.tel{--sh:min(100cqh - 12px,(100cqw - 270px)*.7083);--sw:calc(var(--sh)/.7083);--lado:calc((100cqw - var(--sw))/2 - 18px);
+  height:100cqh;width:100cqw;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;
+  background:linear-gradient(175deg,#4d70a8,#2d4a7b 16%,#233b66 75%,#16274a);box-shadow:inset 0 3px 4px #92b2e0}
+.marco{padding:7px;border-radius:12px;background:#10141c;box-shadow:0 0 0 3px #aab4c0,0 0 0 5px #1a2b4c}
+canvas{height:calc(var(--sh) - 14px);aspect-ratio:96/68;border-radius:3px}
+.ala{height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:4.5cqh 0 5cqh}
+.fila{display:flex;gap:6px;justify-content:center;width:100%}
+.fila .soft{min-width:72px;padding:0 9px}
+button{border:0;margin:0;cursor:pointer;color:#16264a;font:700 16px/1.05 "Trebuchet MS",sans-serif;touch-action:none;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(#f5f7f9,#b9c2cc);box-shadow:0 4px 0 #5f6c7e,0 6px 6px #0a142899}
+button.on{translate:0 3px;box-shadow:0 1px 0 #5f6c7e;background:linear-gradient(#cdd5dd,#e9edf0)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.soft{height:44px;min-width:86px;border-radius:22px;padding:0 12px}
+.soft:empty{visibility:hidden}
+#pant{width:44px;height:44px;border-radius:50%;padding:11px;flex:none}
+#pant svg{display:block;width:100%}
+.cruz{--d:min(var(--lado),100cqh - 100px,230px);width:var(--d);height:var(--d);border-radius:50%;position:relative;touch-action:none;cursor:pointer;color:#16264a;
+  background:radial-gradient(circle,#8d99a8 0 15%,#dfe4e9 16% 60%,#b4bec9);box-shadow:0 5px 0 #5f6c7e,0 8px 8px #0a142899}
+.cruz i{position:absolute;width:34%;height:34%;display:grid;place-content:center;justify-items:center;font:700 calc(var(--d)*.13)/1 "Trebuchet MS",sans-serif;border-radius:30%}
+.cruz i::before{content:"";width:0;height:0;border:calc(var(--d)*.055) solid transparent;border-top:0;border-bottom:calc(var(--d)*.085) solid #16264a}
+.cruz i.on{background:#fff}
+.cruz [data-d=up]{left:33%;top:1%}.cruz [data-d=down]{left:33%;bottom:1%}.cruz [data-d=left]{left:1%;top:33%}.cruz [data-d=right]{right:1%;top:33%}
+.cruz [data-d=down]::before{rotate:180deg;order:2}
+.cruz [data-d=left],.cruz [data-d=right]{grid-auto-flow:column;gap:2px;align-items:center}
+.cruz [data-d=left]::before{rotate:-90deg}.cruz [data-d=right]::before{rotate:90deg;order:2}
+.accion{--b:min(var(--lado)*.48,(100cqh - 112px)/2,112px);display:grid;grid-template-columns:repeat(2,var(--b));gap:10px 8px;justify-content:center}
+.accion button{height:var(--b);border-radius:38%;font-size:calc(var(--b)*.34)}
+.accion small{display:block;font-size:max(13px,calc(var(--b)*.18));margin-top:4px}
+.accion .gran{grid-column:1/3;border-radius:calc(var(--b)/2);background:linear-gradient(#ffe58a,#e9b62c);box-shadow:0 4px 0 #8a6510,0 6px 6px #0a142899}
+.accion .gran.on{box-shadow:0 1px 0 #8a6510}
+
+@media(orientation:portrait){
+  .con{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+}
+/* un solo botón: grande y redondo */
+.accion.uno{grid-template-columns:min(var(--lado),100cqh - 120px,170px)}
+.accion.uno .gran{grid-column:auto;height:min(var(--lado),100cqh - 120px,170px);border-radius:50%}

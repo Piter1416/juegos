@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rotación</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Rotación" data-botones="1:Izq.,3:Der.,5:Girar"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Rotation del 3210: girar bloques de cuatro números hasta ordenarlos. */
+Juego({id:'rotacion',nombre:'Rotación',tono:'#7a3a1a',tono2:'#3a180a',niveles:['3 por 3','4 por 3','4 por 4','5 por 4'],nivel:0,
+ ayuda:['Mueve el marco con {mover} y gira esos cuatro números: {5} o {3} a la derecha, {1} a la izquierda.','Ordénalos de menor a mayor, de izquierda a derecha y de arriba abajo.'],
+ portada(t){degr(0,0,C.W,C.H,'#7a3a1a','#3a180a');C.centrar(true);const a=(t%40)/40,q=Math.min(1,a*2)*Math.PI/2+(t/40|0)*Math.PI/2;for(let i=0;i<4;i++){const b=q+i*Math.PI/2-2.36;fic(48+Math.cos(b)*14-6,40+Math.sin(b)*14-6,12,12,i+1,1)}C.centrar(false)},
+ robot(g,t){if(t%8||g.an)return;if(g.hist.length){const[x,y,d]=g.hist.pop();g.cx=x;g.cy=y;g.gira(-d)}},
+ inicio(op){const[c,f]=[[3,3],[4,3],[4,4],[5,4]][op.nivel],w=f>3?14:18,h=f>3?14:18,ox=(96-c*w)>>1,oy=11+((57-f*h)>>1),l=[...Array(c*f)].map((_,i)=>i+1);
+  const g={fija:true,tranquilo:true,l,cx:0,cy:0,an:0,mov:0,t:0,hist:[],
+  gi(d){const i=this.cy*c+this.cx,q=[i,i+1,i+c+1,i+c],v=q.map(k=>l[k]);q.forEach((k,j)=>l[q[(j+d+4)%4]]=v[j])},
+  gira(d){if(this.an)return;this.gi(d);this.an=6;this.d=d;this.mov++;C.son([[500+d*120,30],[640+d*120,30]])},
+  tecla(k){if(C.nav(this,k,c-1,f-1))return;if(k==='5'||k==='3')this.gira(1);if(k==='1')this.gira(-1)},
+  toca(x,y){const a=C.lim(Math.round((x-ox)/w-1),0,c-2),b=C.lim(Math.round((y-oy)/h-1),0,f-2);if(a===this.cx&&b===this.cy)this.gira(1);else{this.cx=a;this.cy=b}},
+  paso(){this.t++;if(this.an&&!--this.an&&l.every((v,i)=>v===i+1)){const s=this.t/30|0;C.fin({titulo:'¡Ordenado!',gano:true,puntos:Math.max(10,(op.nivel+1)*400-this.mov*8-s*2),detalle:this.mov+' giros'})}},
+  pinta(){caja(ox-2,oy-2,c*w+3,f*h+3,'#2a1006');l.forEach((v,i)=>{let x=i%c,y=i/c|0;const dx=x-this.cx,dy=y-this.cy,den=dx>=0&&dx<2&&dy>=0&&dy<2;if(this.an&&den){const a=-this.d*this.an/6*Math.PI/2,p=dx-.5,q=dy-.5;x=this.cx+.5+p*Math.cos(a)-q*Math.sin(a);y=this.cy+.5+p*Math.sin(a)+q*Math.cos(a)}fic(ox+x*w,oy+y*h,w-1,h-1,v,v===i+1)});C.cursor(ox+this.cx*w-1,oy+this.cy*h-1,w*2+1,h*2+1,'#ffe27a');C.marcador('Giros '+this.mov,(this.t/30|0)+' s')}};
+  let u=-1;for(let i=0;i<[7,10,16,22][op.nivel];i++){let x,y;do{x=C.ent(c-1);y=C.ent(f-1)}while(y*9+x===u);u=y*9+x;const d=Math.random()<.5?1:-1;g.cx=x;g.cy=y;g.gi(d);g.hist.push([x,y,d])}g.cx=g.cy=0;return g}});
+function fic(x,y,w,h,n,ok){x=Math.round(x);y=Math.round(y);caja(x,y,w,h,'#4a1c08');caja(x,y,w,h-1,ok?'#ffc04a':'#f4e0c4');caja(x,y,w,1,'#ffffff');texto(n,x+((w-ancho(n,1))>>1)+1,y+((h-8)>>1),'#4a1c08',1)}
+}
+</script>
+</body>
+</html>

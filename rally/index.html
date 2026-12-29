@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rally en la playa</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Rally en la playa" data-botones="5:Turbo"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Beach Rally: carrera vista desde arriba, contra el reloj y entre otros autos. */
+const AUTO=['.kaak.','kaaaak','.awwa.','.aaaa.','.abba.','kaaaak','kaaaak','.arra.'],CO=['#ffb020','#38b860','#a050e0','#f4f4f4'];
+const via=y=>Math.sin(y*.011)*.55+Math.sin(y*.027+1)*.3+Math.sin(y*.005+2)*.15;
+Juego({id:'rally',nombre:'Rally de playa',tono:'#e8c070',niveles:['Fácil','Normal','Difícil'],nivel:1,
+ ayuda:['Gira con {mover}: arriba acelera y abajo frena.','Fuera de la pista vas más lento. Si chocas, pierdes velocidad.','Cruza cada meta antes de que se acabe el tiempo. {5} da turbo.'],
+ portada(t){pista(t*2.4);sprite(AUTO,(C.W>>1)-6+Math.sin(t*.05)*6,C.H-34,{k:'#15131f',a:'#e8304a',b:'#8a1024',w:'#8fd8ff',r:'#ffd21f'},false,2)},
+ robot(g){const c=g.cx(g.y+26),o=g.ot.find(o=>o.y-g.y>0&&o.y-g.y<34&&Math.abs(o.x-g.x)<9);let tx=c;if(o)tx=o.x>c?o.x-12:o.x+12;C.pulsa(g.x<tx-1?'right':g.x>tx+1?'left':'','up');if(g.t%90===0)C.toque('5')},
+ inicio(op){const an=23-op.nivel*2,g={ocho:true,x:C.W/2,y:0,v:0,t:0,seg:32,meta:900,etapa:1,ot:[],turbo:3,tb:0,gol:0,av:0,
+  cx(y){return C.W/2+via(y)*(C.W/2-an-6)},
+  tecla(k){if(k==='5'&&this.turbo>0&&!this.tb){this.turbo--;this.tb=45;C.son([[300,40],[500,40],[800,80]])}},toca(){this.tecla('5')},
+  paso(){this.t++;const[mx,my]=C.mando(),d=Math.abs(this.x-this.cx(this.y+14)),fuera=d>an;if(this.tb)this.tb--;if(this.gol)this.gol--;if(this.av)this.av--;
+   const top=fuera?.95:this.tb?3.5:2.5;let a=my<0?.045:my>0?-.09:.022;this.v=C.lim(this.v+a,0,9);if(this.v>top)this.v-=.09;this.x=C.lim(this.x+mx*(.6+this.v*.42),4,C.W-5);this.y+=this.v;
+   if(this.t%30===0&&--this.seg<=5&&this.seg>0)C.son('pip');
+   if(this.t%Math.max(26,46-this.etapa*2-op.nivel*5)===0&&this.v>.8){const y=this.y+C.H+10;this.ot.push({x:this.cx(y)+C.az(-an+5,an-5),y,o:C.az(-an+5,an-5),v:.9+Math.random()*.7,c:CO[C.ent(4)]})}
+   for(const o of this.ot){o.y+=o.v;o.x+=(this.cx(o.y)+o.o-o.x)*.4;if(!this.gol&&Math.abs(o.x-this.x)<6&&Math.abs(o.y-this.y-14)<8){this.gol=26;this.v=Math.max(.4,this.v*.3);this.tb=0;this.x+=Math.sign(this.x-o.x||1)*4;C.son('pum')}}
+   this.ot=this.ot.filter(o=>o.y>this.y-20);
+   if(this.y>this.meta){this.etapa++;this.meta+=900+this.etapa*60;this.seg+=Math.max(11,19-this.etapa-op.nivel*2);this.av=50;if(this.etapa%2)this.turbo++;C.son('moneda')}
+   if(this.seg<=0)C.fin({titulo:'¡Tiempo!',puntos:Math.floor(this.y/4),detalle:'Metas: '+(this.etapa-1),gano:null})},
+  pinta(){pista(this.y,an,y=>this.cx(y));const Y=y=>C.H-(y-this.y);
+   const m=Y(this.meta);if(m>0)for(let x=-an;x<=an;x+=3)for(let k=0;k<2;k++)caja(this.cx(this.meta)+x,m+k*3,3,3,((x+an)/3+k)&1?'#15131f':'#ffffff');
+   for(const o of this.ot){vela(Math.round(o.x-2),Math.round(Y(o.y)-3),6,8,'#000000',.2);sprite(AUTO,o.x-3,Y(o.y)-4,{k:'#15131f',a:o.c,b:'#50505f',w:'#bfe6ff',r:'#e0203f'})}
+   const x=this.x+(this.gol?Math.sin(this.t)*2:0),y=C.H-18;vela(Math.round(x-2),Math.round(y+1),6,8,'#000000',.25);sprite(AUTO,x-3,y,{k:'#15131f',a:'#e8304a',b:'#8a1024',w:'#8fd8ff',r:'#ffd21f'});if(this.tb)caja(x-1,y+8,3,2+this.t%3,'#ffd21f');
+   C.marcador(this.seg+' s',Math.floor(this.y/4)+' m');for(let i=0;i<this.turbo;i++)caja((C.W>>1)-8+i*5,3,3,4,'#ffd21f');if(this.av){const s='Meta '+(this.etapa-1);sombra(s,(C.W-ancho(s,1))>>1,26,'#ffffff',1)}}};return g}});
+function pista(y0,an=22,cx=y=>C.W/2+via(y)*(C.W/2-28)){for(let j=0;j<C.H;j++){const y=Math.floor(y0+C.H-j),c=Math.round(cx(y)),m=Math.floor(C.W-8+Math.sin(y*.06)*4);caja(0,j,C.W,1,(y>>3)&1?'#f0d08a':'#ecc97e');caja(m,j,C.W,1,'#3ab0d8');caja(m,j,2,1,'#e8faff');caja(c-an-2,j,an*2+5,1,(y>>2)&1?'#e0405a':'#ffffff');caja(c-an,j,an*2+1,1,'#5a5f70');if((y%14)<7)caja(c,j,1,1,'#e8e8f0')}
+ for(let k=Math.floor(y0/38)-1;k<(y0+C.H)/38+1;k++){const y=k*38,s=k*7919%2,c=cx(y),x=s?c+an+9:c-an-11,j=C.H-(y-y0);if(x>2&&x<C.W-14){disco(x,j,4,'#2a8a4a');disco(x-1,j-1,2,'#4cc06a');caja(x-1,j,2,2,'#8a5a2a')}}}
+}
+</script>
+</body>
+</html>

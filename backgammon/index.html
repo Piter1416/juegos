@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Backgammon</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Backgammon" data-botones="5:Elegir"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Backgammon contra el teléfono, con las reglas completas: comer, entrar de la barra, dobles y sacar fichas.
+   p[i]>0 son tus fichas, que bajan de 23 a 0; las negativas son del rival y suben. */
+const copia=s=>({p:[...s.p],b:[...s.b],o:[...s.o]});
+const todas=(s,j)=>{if(s.b[j])return false;for(let i=0;i<24;i++)if((j?s.p[i]<0&&i<18:s.p[i]>0&&i>5))return false;return true};
+const uno=(s,j,d)=>{const r=[],g=j?-1:1,ok=q=>s.p[q]*g>-2;if(s.b[j]){const q=j?d-1:24-d;if(ok(q))r.push([-1,q,d]);return r}const t=todas(s,j);for(let i=0;i<24;i++){if(s.p[i]*g<=0)continue;const q=j?i+d:i-d;if(q>=0&&q<24){if(ok(q))r.push([i,q,d])}else if(t){const f=j?24-i:i+1;let lejos=false;for(let k=1;k<=6-f;k++){const h=j?i-k:i+k;if(s.p[h]*g>0)lejos=true}if(d===f||(d>f&&!lejos))r.push([i,24,d])}}return r};
+const haz=(s,j,m)=>{s=copia(s);const g=j?-1:1;if(m[0]<0)s.b[j]--;else s.p[m[0]]-=g;if(m[1]===24)s.o[j]++;else{if(s.p[m[1]]===-g){s.p[m[1]]=0;s.b[1-j]++;m.come=1}s.p[m[1]]+=g}return s};
+const planes=(s,j,dd)=>{let max=0,r=[];const vis=new Set();const anda=(s,dd,l)=>{const k=s.p.join()+s.b+'|'+dd;if(vis.has(k))return;vis.add(k);let algo=false;for(const d of new Set(dd))for(const m of uno(s,j,d)){algo=true;const q=[...dd];q.splice(q.indexOf(d),1);anda(haz(s,j,m),q,[...l,m])}if(!algo||!dd.length){if(l.length>max){max=l.length;r=[]}if(l.length===max&&max)r.push([l,s])}};anda(s,dd,[]);if(max===1&&dd.length===2){const h=Math.max(...r.map(x=>x[0][0][2]));r=r.filter(x=>x[0][0][2]===h)}return r};
+const nota=(s,j,n)=>{const g=j?-1:1;let v=s.o[j]*14-s.b[j]*22+s.b[1-j]*(n>1?16:8);for(let i=0;i<24;i++){const c=s.p[i]*g,l=j?24-i:i+1;if(c>0){v-=c*l*.9;if(c>1)v+=(l<=6?6:l<=12?3.5:2)-(c>4?(c-4)*1.6:0);if(c===1&&n){let r=0;for(let k=1;k<=11;k++){const h=j?i+k:i-k;if(h>=0&&h<24&&s.p[h]*g<0)r+=k<7?1.1:.35}if(s.b[1-j])r+=1;v-=r*(n>1?(25-l)*.13+1:1.2)}}}return v+Math.random()*(n===2?.2:n?3:14)};
+const piensa=(s,j,dd,n)=>{let m=null,v=-1e9;for(const p of planes(s,j,dd)){const x=nota(p[1],j,n);if(x>v)v=x,m=p}return m};
+const PX=i=>i>11?2+(i-12)*7+(i>17?4:0):2+(11-i)*7+(i<6?4:0),ar=i=>i>11;
+Juego({id:'backgammon',nombre:'Backgammon',tono:'#5a2a1a',tono2:'#240e08',niveles:['Fácil','Normal','Difícil'],nivel:1,
+ ayuda:['Tus fichas son las claras. Llévalas a tu casa, abajo a la derecha, y luego sácalas.','{5} tira los dados. Elige ficha con {mover}, confirma con {5} y elige a dónde va.','Una ficha rival sola se puede comer: vuelve a entrar desde la barra.'],
+ portada(t){degr(0,0,C.W,C.H,'#5a2a1a','#240e08');for(let x=0;x<C.W;x+=8){pico(x,10,20,1,(x/8)&1?'#d8a05a':'#8a3a20');pico(x,C.H-1,20,0,(x/8)&1?'#8a3a20':'#d8a05a')}C.centrar(true);const a=1+((t>>4)*5)%6,b=1+((t>>4)*7+2)%6;dad(36,30+Math.abs(Math.sin(t*.15))*-5,a);dad(50,30+Math.abs(Math.cos(t*.15))*-5,b);C.centrar(false)},
+ robot(g,t){if(g.tu||g.an||g.rod||t%12)return;if(g.f==='tira')return g.tecla('5');if(g.f==='elige'||g.f==='va'){if(!g.plan?.length){const m=piensa(g.s,0,g.dd,1);g.plan=m?[...m[0]]:[]}const m=g.plan.shift();if(m)g.mov(m)}},
+ inicio(op){const p=Array(24).fill(0);p[23]=2;p[12]=5;p[7]=3;p[5]=5;p[0]=-2;p[11]=-5;p[16]=-3;p[18]=-5;return{fija:true,tranquilo:true,s:{p,b:[0,0],o:[0,0]},tu:0,f:'tira',dd:[],da:[3,5],rod:0,i:0,an:null,esp:0,t:0,men:'',cola:[],
+  tira(){this.da=[1+C.ent(6),1+C.ent(6)];this.dd=this.da[0]===this.da[1]?Array(4).fill(this.da[0]):[...this.da];this.rod=14;this.plan=null;C.son([[300,20],[0,20],[360,20],[0,20],[300,20]])},
+  ori(){const l=planes(this.s,0,this.dd).map(p=>p[0][0]),r=[];for(const m of l)if(!r.some(x=>x[0]===m[0]&&x[1]===m[1]))r.push(m);return r},
+  prep(){const l=this.ori();if(!l.length){this.men=this.dd.length?'Sin jugada':'';this.f='pasa';this.esp=this.dd.length?34:8;return}this.l=l;this.or=[...new Set(l.map(m=>m[0]))].sort((a,b)=>b-a);this.f='elige';this.i=C.lim(this.i,0,this.or.length-1)},
+  mov(m){this.an={m,j:this.tu,q:0};this.f='an';this.dd.splice(this.dd.indexOf(m[2]),1);const g=this.tu?-1:1;if(m[0]<0)this.s.b[this.tu]--;else this.s.p[m[0]]-=g},
+  tecla(k){if(this.tu||this.an||this.rod)return;const d=k==='left'||k==='up'?-1:k==='right'||k==='down'?1:0;if(this.f==='tira'){if(k==='5')this.tira();return}
+   if(this.f==='elige'){if(d){const o=this.or[this.i],s=(ar(o)||o<0?1:1)*d;this.i=(this.i+(ar(o)?-s:s)+this.or.length)%this.or.length;C.son('pip')}else if(k==='5'){this.de=this.l.filter(m=>m[0]===this.or[this.i]);this.k=0;C.son('toc');if(this.de.length===1)this.mov(this.de[0]);else this.f='va'}}
+   else if(this.f==='va'){if(d){this.k=(this.k+1)%this.de.length;C.son('pip')}else if(k==='5')this.mov(this.de[this.k]);else this.f='elige'}},
+  toca(x,y){if(this.f==='tira')return this.tecla('5');const q=[...Array(24).keys()].find(i=>Math.abs(PX(i)+3-x)<4&&(ar(i)?y<39:y>=39));if(this.f==='va'){const m=this.de.find(m=>m[1]===q||(m[1]===24&&x>88));if(m)return this.mov(m);this.f='elige'}if(this.f==='elige'){const i=this.or.findIndex(o=>o===q||(o<0&&x>42&&x<50));if(i>=0){this.i=i;this.tecla('5')}}},
+  lugar(m,j,fin){if(fin?m[1]===24:false)return[91,j?18:58];const i=fin?m[1]:m[0];if(i<0)return[46,j?30:46];const n=Math.min(4,Math.abs(this.s.p[i]));return[PX(i)+3,ar(i)?14+n*5:64-n*5]},
+  paso(){this.t++;if(this.rod){if(!--this.rod){if(this.tu){const m=piensa(this.s,1,this.dd,op.nivel);this.cola=m?m[0]:[];this.f='pasa';this.esp=m?12:34;if(!m)this.men='Pasa'}else this.prep()}return}
+   if(this.an){const a=this.an;a.q+=.11;if(a.q>=1){const g=a.j?-1:1,m=a.m;if(m[1]===24){this.s.o[a.j]++;C.son('moneda')}else{if(this.s.p[m[1]]===-g){this.s.p[m[1]]=0;this.s.b[1-a.j]++;C.son('pum')}else C.son('toc');this.s.p[m[1]]+=g}this.an=null;if(this.s.o[a.j]===15)return C.fin({titulo:a.j?'Perdiste':'¡Ganaste!',gano:!a.j,puntos:a.j?0:100+(15-this.s.o[1])*10,detalle:'Rival: '+this.s.o[1]+' fuera'});if(a.j){this.f='pasa';this.esp=10}else this.prep()}return}
+   if(this.f==='pasa'&&--this.esp<=0){this.men='';if(this.tu&&this.cola.length)this.mov(this.cola.shift());else{this.tu=1-this.tu;this.f='tira';this.i=0;if(this.tu)this.tira()}}},
+  pinta(){caja(0,10,96,58,'#3a180c');caja(1,11,87,56,'#c89058');caja(43,11,4,56,'#3a180c');caja(89,11,6,27,'#240e08');caja(89,40,6,27,'#240e08');
+   for(let i=0;i<24;i++)pico(PX(i),ar(i)?11:66,22,ar(i),(i&1)?'#8a3a20':'#f0d0a0');
+   const F=(x,y,j)=>{x=Math.round(x);y=Math.round(y);disco(x,y,2,'#1a0a04');caja(x-1,y-2,3,5,j?'#4a2a8a':'#ffffff');caja(x-2,y-1,5,3,j?'#4a2a8a':'#ffffff');px(x,y,j?'#8a6ad8':'#d8c8b0')};
+   for(let i=0;i<24;i++){const c=this.s.p[i],n=Math.abs(c);for(let k=0;k<Math.min(5,n);k++)F(PX(i)+3,ar(i)?14+k*5:64-k*5,c<0);if(n>5)texto(n,PX(i)+2,ar(i)?31:41,c<0?'#ffffff':'#8a3a20')}
+   for(const j of[0,1]){for(let k=0;k<Math.min(3,this.s.b[j]);k++)F(45,j?30-k*5:46+k*5,j);for(let k=0;k<this.s.o[j];k++)caja(90,j?12+Math.floor(k*1.7):65-Math.floor(k*1.7),4,1,j?'#8a6ad8':'#ffffff')}
+   const L=(m,c,f)=>{const[x,y]=this.lugar(m,0,f);C.cursor(x-4,y-4,8,8,c)};if(this.f==='elige'&&!this.tu){const o=this.or[this.i];if(o<0)C.cursor(41,42,8,8,'#3ecb66');else{const n=Math.min(5,this.s.p[o])-1;C.cursor(PX(o)-1,(ar(o)?14+n*5:64-n*5)-4,8,8,'#2ae06a')}}if(this.f==='va')L(this.de[this.k],'#ff3a50',1);
+   if(this.an){const a=this.an,A=this.lugar(a.m,a.j,0),B=this.lugar(a.m,a.j,1),q=a.q;F(A[0]+(B[0]-A[0])*q,A[1]+(B[1]-A[1])*q-Math.sin(q*3.14)*8,a.j)}
+   if(this.f==='tira'&&!this.tu&&!this.rod){caja(11,33,24,12,'#d0203c');centro('Tira',35,'#ffffff',1,23)}else{const x=this.tu?56:14;this.da.forEach((d,k)=>dad(x+k*12,34,this.rod?1+C.ent(6):d,!this.rod&&!this.dd.includes(d)&&!this.an))}if(this.men){const w=ancho(this.men)+6;caja(48-w/2,33,w,12,'#10142c');centro(this.men,35,'#ffffff')}
+   C.marcador(this.tu?'Rival':'Tu turno','Fuera '+this.s.o[0]+' a '+this.s.o[1])}}}});
+function pico(x,y,h,ab,c){for(let k=0;k<h;k++){const w=Math.max(1,Math.round(7*(1-k/h)));caja(x+((7-w)>>1),ab?y+k:y-k,w,1,c)}}
+function dad(x,y,n,g){x=Math.round(x);y=Math.round(y);caja(x,y,10,10,'#1a0a04');caja(x,y,9,9,g?'#b89a88':'#ffffff');for(const p of{1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n])caja(x+1+p%3*3-(0),y+1+(p/3|0)*3,1,1,'#20141a'),px(x+1+p%3*3,y+1+(p/3|0)*3,'#20141a')}
+}
+</script>
+</body>
+</html>

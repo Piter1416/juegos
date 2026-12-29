@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diamantes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Diamantes" data-botones="3:Inicio,5:Mapa"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Diamond Rush: explorar el templo, juntar los diamantes y salir sin que caiga una piedra encima.
+   Los niveles son propios; un programa jugó cada uno hasta el final para comprobar que se puede ganar. */
+const NV=[["#################......o.......##....o.o.. o. .##.......*...oo.##. *#. *.. ######...#.o. *.. ..##...#E.####. o.##...o#####.....##. ..@..*....o #################","rrrrruruullllurudlulllldurulrrrd.dldd"],["#################. ..E....... .##o#. #####o*...##o#o..  ...... ##.#*.. o.o.....##... ..o.......##.#oo..o.... @*##o#.*o.*.......##.#.. ..*......#################","rullluuuddlddddllullllrululuruuur"],["################# .o.... o.o...##.#####.*.@..o.##....#........o##o.o#####o... .## o..#... .*o**##.. o.. .. o...##E....*..o.#. .##.... ...*.#...#################","llduurrddrddurrdrlullldddd.llulllllll"],["#################. ....o.. Eo..##..**#... . o.@## ..*##* .* o.o##o...##..... ..##..######......##.o. .#.... o*.##.o#o.#...o*o..##o.#..........o#################","ldddddd.lluuluuulllulullddlururrrrrrr"],["#################s    o..*...o.##... ......o.o.##.....o.. .... ##o######..o....## .#.  .*..*.. ##..#ooo ...#*..##.....E. o##...## *.o..*.*##.@.#################","uululuulluudddlddddrll.l....ulr.lurllld......r..lurrruudurlrrlr.uddl"],["#################o..... o..o...##.o.o.o*####...##.o #.o######o ##.*####....o.. ##. o#..@ ......##*#####.*E.....## o o*...o.... ##...*..*. .*..o#################","drddlllurdulldllluuuudurdluurruurrrrdullllldddldddrrrrrrrrrrduull"],["#################o..s    oo.*..##....*.*o.....o## . oo... *....##.o.. ##o... ..##.* ..##. ###@.##E. ..##.o.....##*.######...o..##  ..**o....o.o#################","uuuullddllllulllldlrdddluddlrdrrrrlllluul"],["#################*..o...@. ....## .E ..ooo.....##.o....o...*...##..*.*o####oo..##.#######...o .## o#####. o.*o.##....oo.*.. o..##*.* ..*o.o..  #################","rrddrluullllddldll.lluuudddddddrr..llrr.r.lr..udr.rrurl..du.lrrrrrurllldllllldudlluluuuuurr"],["#################.....o..oo.. .##*..  .oo o...E##.*.@...######.##.o.o.#.**.###.##*...o# o.....o##.#####...oooo.##..#*  ..*.. .*##. #..ooo. ..*.#################","llludddu.u.r.urdrrrrdrrdddlllll.rrr.r.rrdrlrruru..dluruuuu"],["#################o.o.....oo...*##. o  ..E.* @*.##o... *.o####..## #s    ...#o..##o#.*.####.#..*##o#. ..#######.##oo.*...#oo.o *##**s    #.. o..#################","rurddddddu.ulu..lu.uldl..l..lrddrulllldddldldddrlrl..luu.dldlrururruuruurr"],["#################.@.*.oo. *... ##oo.*o..o..######...o. ........##o..o***E*.#o. ##o#####**o.# *.##o. o oo.o.#o..## ###.#.#########.. .o#.#.... o#################","rrd..u...lr.dl.dr.rr..d.rdu...ud.rrdrrdrl..r..dl.ulrruuuruddrrrdduullldll"],["#################..o ..o.***o.o##o.o.o. .*.o o.##o..o.s    ###.##*. *@*###o######.####.#..#######*o..o.#  o...o##o ...*#..... E##  *.o....*.o..#################","lrrdddllldululrrlrllrluuru.rruurrrrrdurrllllllldldlrrlrlllrrrllrlldddrrrrrddrrrrrurrr"]],W=16,H=10,S=8;
+// un paso del mundo: primero el explorador, luego las piedras y al final las víboras
+const pasoMundo=(s,m)=>{const{W,a}=s,d={u:-W,d:W,l:-1,r:1}[m];if(!s.viva||s.sale)return;s.ev='';
+ if(d){const j=s.p+d,c=a[j];let ok=false;if(c==='.'||c===' ')ok=true;else if(c==='*'){ok=true;s.n++;s.ev='gema'}else if(c==='E'&&s.n>=s.pide){ok=true;s.sale=true}else if(c==='o'&&(d===1||d===-1)&&a[j+d]===' '&&!s.vi.some(v=>v.i===j+d)){a[j+d]='o';ok=true;s.ev='empuja'}if(ok){if(c==='.')s.ev=s.ev||'cava';a[s.p]=' ';s.p=j;a[j]=s.sale?'E':'@'}}
+ for(let i=a.length-1;i>=0;i--){const c=a[i];if(c!=='o'&&c!=='O')continue;const b=a[i+W];if(b===' '){a[i]=' ';a[i+W]='O';s.vi=s.vi.filter(v=>v.i!==i+W)}else if(b==='@'&&c==='O'){s.viva=false;s.ev='golpe'}else if(b==='o'||b==='O'||b==='*'){const l=[-1,1].find(e=>a[i+e]===' '&&a[i+W+e]===' ');if(l){a[i]=' ';a[i+l]='O'}else a[i]='o'}else{if(c==='O')s.ev=s.ev||'cae';a[i]='o'}}
+ s.t++;if(s.t%2===0)for(const v of s.vi){const j=v.i+v.d;if(a[j]===' '||a[j]==='@')v.i=j;else v.d*=-1}if(s.vi.some(v=>v.i===s.p)){s.viva=false;s.ev='golpe'}};
+const mundo=(l,W)=>{const a=[...l],vi=[];a.forEach((c,i)=>{if(c==='s'){vi.push({i,d:1});a[i]=' '}});return{W,a,p:a.indexOf('@'),n:0,pide:a.filter(c=>c==='*').length,viva:true,sale:false,vi,t:0,ev:''}};
+
+const EX=[['..hhhh..','.hhhhhh.','..kppk..','..pppp..','.bbbbbb.','p.bbbb.p','..nnnn..','..n..n..'],['..hhhh..','.hhhhhh.','..kppk..','..pppp..','.bbbbbb.','p.bbbb.p','..nnnn..','.n....n.']],PE={h:'#c88a3a',k:'#15131f',p:'#f0c090',b:'#3a8a5a',n:'#5a3a20'};
+const VI=['........','.....gg.','....ggrg','....gg..','gg..gg..','gggggg..','.gggg...','........'];
+Juego({id:'diamantes',nombre:'Diamantes',tono:'#0a4a3a',tono2:'#04201a',etapas:NV.length,
+ ayuda:['Junta todos los diamantes y ve a la puerta. Cava las hojas con {mover}.','Las piedras caen cuando no tienen nada debajo: no te quedes ahí. Puedes empujarlas de lado.','Cuidado con las víboras. Mantén {5} para ver el mapa. {3} vuelve a empezar.'],
+ fondo(){caja(0,0,C.W,C.H,'#0c1a16')},
+ portada(t){for(let y=0;y<C.H;y+=S)for(let x=0;x<C.W;x+=S)ladr(x,y,(x*7+y*3)%5);C.centrar(true);caja(14,24,68,28,'#0c1a16');gema(48,38+Math.sin(t*.08)*2,t,2);sprite(EX[(t>>3)&1],20,42,PE);roca(68,42);C.centrar(false)},
+ robot(g){if(g.t%5===4&&!g.fin)g.mu=g.sol[g.k++]||'.'},
+ inicio(op){const[l,sol]=NV[op.etapa-1];const g={sol,vid:3,t:0,cam:[0,0],pts:0,
+  de(){this.s=mundo(l,W);this.k=0;this.t=0;this.fin=0;this.mu='';this.ant=this.s.p;this.mira=1;this.va=[...this.s.a]},
+  tecla(k){const m={up:'u',down:'d',left:'l',right:'r'}[k];if(m)this.mu=m;if(k==='3'){C.son('toc');this.de()}},
+  toca(x,y){const px=(this.s.p%W)*S+4-this.cam[0],py=(this.s.p/W|0)*S+14-this.cam[1],dx=x-px,dy=y-py;this.mu=Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u')},
+  paso(){this.t++;const s=this.s;if(this.fin){if(!--this.fin){if(s.sale)return C.fin({titulo:'¡Escapaste!',gano:true,puntos:op.etapa*100+s.n*10+Math.max(0,400-s.t),detalle:s.n+' diamantes'});if(--this.vid<=0)return C.fin({titulo:'¡Aplastado!',gano:false,detalle:'Templo '+op.etapa});this.de()}return}
+   if(this.t%5===0){const[a,b]=C.mando(),h=C.DEMO||window.juego?.demo?'':a<0?'l':a>0?'r':b<0?'u':b>0?'d':'';this.ant=s.p;this.va=[...s.a];this.vv=s.vi.map(v=>v.i);pasoMundo(s,this.mu||h);this.mu='';if(s.p-this.ant===1)this.mira=0;if(s.p-this.ant===-1)this.mira=1;const e={gema:'moneda',cava:[[180,14]],cae:'toc',empuja:[[140,40]],golpe:'pum'}[s.ev];if(e)C.son(e);if(!s.viva||s.sale)this.fin=s.sale?14:30}
+   const x=(s.p%W)*S+4-C.W/2,y=(s.p/W|0)*S+4-(C.H-10)/2,mw=W*S-C.W,mh=H*S-C.H+10,lim=(v,m)=>m<0?m/2:C.lim(v,0,m);this.cam[0]+=(lim(x,mw)-this.cam[0])*.2;this.cam[1]+=(lim(y,mh)-this.cam[1])*.2},
+  pinta(){const s=this.s,X=i=>Math.round((i%W)*S-this.cam[0]),Y=i=>Math.round((i/W|0)*S-this.cam[1])+10,q=1-(this.t%5+1)/5;
+   for(let i=0;i<W*H;i++){const c=s.a[i],x=X(i),y=Y(i);if(x<-S||x>C.W||y<0||y>C.H)continue;if(c==='#')ladr(x,y,i*7%5);else if(c==='.')hoja(x,y,i);else{if((i*5)%7===0)px(x+3,y+5,'#1c342c');if(c==='E')puerta(x,y,s.n>=s.pide,this.t);if(c==='*')gema(x+4,y+4,this.t+i*9,1)}}
+   for(let i=0;i<W*H;i++)if('oO'.includes(s.a[i])){let y=Y(i),x=X(i);if(s.a[i]==='O'&&'oO'.includes(this.va[i-W])&&!'oO'.includes(this.va[i]))y-=q*S;roca(x,y)}
+   s.vi.forEach((v,k)=>sprite(VI,X(v.i)-(this.vv?.[k]!==v.i?v.d*q*S:0),Y(v.i),{g:'#8ad04a',r:'#ff4058'},v.d<0));
+   const a=this.fin?0:q,px0=X(s.p)+(X(this.ant)-X(s.p))*a,py0=Y(s.p)+(Y(this.ant)-Y(s.p))*a;if(s.viva||this.t%4<2)sprite(EX[this.ant!==s.p&&q>.4?1:0],px0,py0,PE,this.mira);
+   if(!C.DEMO&&['5','tiro','ok'].some(k=>C.pul.has(k))){const ox=(C.W-96)>>1,oy=10+((C.H-70)>>1);caja(ox-1,oy-1,98,62,'#000000');for(let i=0;i<W*H;i++){const c=s.a[i],k=i===s.p?'#ffffff':{'#':'#2a5a4a','.':'#3a7a2a',o:'#a89a88',O:'#a89a88','*':'#4ae0ff',E:'#ffd21f'}[c];if(k)caja(ox+i%W*6,oy+(i/W|0)*6,5,5,k)}for(const v of s.vi)caja(ox+v.i%W*6,oy+(v.i/W|0)*6,5,5,'#ff4058')}
+   C.marcador('Templo '+op.etapa,s.n+' de '+s.pide);for(let i=0;i<this.vid;i++)sprite(['r.r','rrr','.r.'],50+i*4,3,{r:'#ff5a6a'})}};g.de();g.cam=[C.lim((g.s.p%W)*S+4-C.W/2,0,Math.max(0,W*S-C.W)),0];return g}});
+function ladr(x,y,k){caja(x,y,8,8,'#2a5a4a');caja(x,y,8,1,'#4a8a70');caja(x,y+4,8,1,'#1a3c32');caja(x+(k&1?2:5),y+1,1,3,'#1a3c32');caja(x+(k&1?6:1),y+5,1,3,'#1a3c32')}
+function hoja(x,y,i){caja(x,y,8,8,'#3a7a2a');for(let k=0;k<5;k++)caja(x+(i*3+k*5)%7,y+(i*5+k*3)%8,2,1,k&1?'#5aa83c':'#2a5c1c')}
+function roca(x,y){disco(x+4,y+4,3,'#5a5248');disco(x+3,y+3,2,'#a89a88');px(x+2,y+2,'#e8dcc8')}
+function gema(x,y,t,e){const c=(t>>2)%9<2?'#ffffff':'#7af0ff';sprite(['.aab.','aabbb','.bbb.','..b..'],x-2.5*e,y-2*e,{a:c,b:'#18a8d8'},false,e)}
+function puerta(x,y,o,t){caja(x,y,8,8,o&&t%16<8?'#ffe27a':'#c89a3a');caja(x+1,y+1,6,7,o?'#fff6c8':'#4a3410');if(!o)caja(x+5,y+4,1,1,'#ffd21f')}
+}
+</script>
+</body>
+</html>

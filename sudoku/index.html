@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sudoku</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Sudoku" data-botones="1:Borrar,3:Nota,5:Número"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Sudoku clásico de 9 por 9. */
+const DG=['','010110010010111','110001010100111','110001010001110','101101111001001','111100110001110','011100111101111','111001010010010','111101111101111','111101111001110'];
+const dig=(n,x,y,c)=>{const s=DG[n];for(let i=0;i<15;i++)if(s[i]==='1')px(x+i%3,y+(i/3|0),c)};
+const cabe=(b,i,n)=>{const f=i/9|0,c=i%9;for(let k=0;k<9;k++)if(b[f*9+k]===n||b[k*9+c]===n||b[(f/3|0)*27+(c/3|0)*3+(k/3|0)*9+k%3]===n)return false;return true};
+const cuenta=(b,lim)=>{let m=-1,ml=10,mo;for(let i=0;i<81;i++)if(!b[i]){const o=[];for(let n=1;n<10;n++)if(cabe(b,i,n))o.push(n);if(o.length<ml){ml=o.length;m=i;mo=o;if(ml<2)break}}if(m<0)return 1;let s=0;for(const n of mo){b[m]=n;s+=cuenta(b,lim-s);b[m]=0;if(s>=lim)break}return s};
+const crea=q=>{const r=()=>C.mezcla([0,1,2]).flatMap(g=>C.mezcla([0,1,2]).map(x=>g*3+x)),f=r(),c=r(),n=C.mezcla([1,2,3,4,5,6,7,8,9]),s=f.flatMap(a=>c.map(b=>n[(a*3+(a/3|0)+b)%9])),b=[...s];let k=0;for(const i of C.mezcla([...Array(81).keys()])){if(k>=q)break;const v=b[i];b[i]=0;if(cuenta([...b],2)>1)b[i]=v;else k++}return[s,b]};
+Juego({id:'sudoku',nombre:'Sudoku',tono:'#2a4a7a',tono2:'#14243e',niveles:['Fácil','Normal','Difícil'],nivel:0,
+ ayuda:['Llena el tablero con números del 1 al 9 sin repetir en cada fila, columna y cuadro.','{5} abre la lista de números: elige con {mover} y confirma con {5}. {1} borra y {3} cambia a modo nota.','Con tres errores se acaba.'],
+ portada(t){degr(0,0,C.W,C.H,'#2a4a7a','#14243e');C.centrar(true);for(let i=0;i<9;i++){const x=21+i%3*18,y=22+(i/3|0)*14;caja(x,y,16,12,'#f4f7ff');const n=1+((t>>5)+i*4)%9;texto(n,x+6,y+3,i%2?'#2a5ad0':'#23283f',1)}C.centrar(false)},
+ robot(g,t){if(t%9||g.fin)return;const v=[];for(let i=0;i<81;i++)if(!g.b[i])v.push(i);if(!v.length)return;v.sort((a,b)=>Math.abs(a%9-g.cx)+Math.abs((a/9|0)-g.cy)-Math.abs(b%9-g.cx)-Math.abs((b/9|0)-g.cy));const i=v[0];g.cx=i%9;g.cy=i/9|0;g.pon(g.s[i])},
+ inicio(op){const[s,b]=crea([38,46,54][op.nivel]);return{fija:true,tranquilo:true,s,b,fi:b.map(v=>v>0),no:b.map(_=>new Set()),cx:4,cy:4,ab:0,nu:5,er:0,t:0,nota:0,mal:0,fin:0,
+  pon(n){const i=this.cy*9+this.cx;if(this.fi[i]||this.b[i])return;if(this.nota){const z=this.no[i];z.has(n)?z.delete(n):z.add(n);return C.son('pip')}if(s[i]===n){this.b[i]=n;C.son('pop');for(let k=0;k<81;k++)if(k%9===i%9||(k/9|0)===(i/9|0)||((k/27|0)===(i/27|0)&&(k%9/3|0)===(i%9/3|0)))this.no[k].delete(n);if(this.b.every(x=>x))this.fin=14}else{this.er++;this.mal=20;C.son('mal');if(this.er>2)C.fin({titulo:'Tres errores',gano:false})}},
+  tecla(k){if(this.fin)return;if(this.ab){const d={left:-1,right:1,up:-3,down:3}[k];if(d){this.nu=(this.nu-1+d+9)%9+1;C.son('pip')}else if(k==='5'){this.ab=0;this.pon(this.nu)}else this.ab=0;return}if(C.nav(this,k,9,9))return;const i=this.cy*9+this.cx;if(k==='5'){if(this.b[i])C.son('mal');else{this.ab=1;C.son('toc')}}else if(k==='1'){this.no[i].clear();C.son('toc')}else if(k==='3'){this.nota^=1;C.son('toc')}},
+  toca(x,y){if(x<60){this.cx=C.lim(Math.floor((x-2-(x>20)-(x>39))/6),0,8);this.cy=C.lim(Math.floor((y-11)/6.3),0,8);const i=this.cy*9+this.cx;this.ab=this.b[i]?0:1}else if(this.ab){const a=Math.floor((x-63)/11),c=Math.floor((y-24)/13);if(a>=0&&a<3&&c>=0&&c<3){this.nu=c*3+a+1;this.ab=0;this.pon(this.nu)}}else if(y>50)this.tecla('3')},
+  paso(){this.t++;if(this.mal)this.mal--;if(this.fin&&!--this.fin){const q=this.t/30|0;C.fin({titulo:'¡Resuelto!',gano:true,puntos:Math.max(50,(op.nivel+1)*1000-q-this.er*100),detalle:(q/60|0)+' min '+q%60+' s'})}},
+  pinta(){caja(1,10,58,58,'#14243e');const act=this.b[this.cy*9+this.cx];for(let i=0;i<81;i++){const c=i%9,f=i/9|0,x=2+c*6+(c/3|0),y=11+f*6+(f/3|0),v=this.b[i],sel=c===this.cx&&f===this.cy;caja(x,y,6,6,sel?(this.mal?'#ff6a7a':'#ffd21f'):act&&v===act?'#a8d0ff':c===this.cx||f===this.cy?'#dce8fa':'#ffffff');if(v)dig(v,x+1,y+1,this.fi[i]?'#23283f':'#1a5ae0');else for(const n of this.no[i])px(x+1+(n-1)%3*2-(n%3===0?1:0),y+((n-1)/3|0)*2,'#8a94b0')}
+   if(this.ab)for(let n=1;n<10;n++){const x=63+(n-1)%3*11,y=24+((n-1)/3|0)*13;caja(x,y,10,12,n===this.nu?'#ffd21f':'#e8eefa');texto(n,x+3,y+3,'#23283f',1)}else{texto('Faltan',63,24,'#a8c4f0');texto(this.b.filter(x=>!x).length,63,34,'#ffffff',1);texto('Nota '+(this.nota?'sí':'no'),63,54,this.nota?'#ffd21f':'#a8c4f0')}
+   texto(this.ab?(this.nota?'Nota':'Número'):'',63,13,'#ffffff');const q=this.t/30|0;C.marcador((q/60|0)+':'+String(q%60).padStart(2,'0'),'Errores '+this.er)}}}});
+}
+</script>
+</body>
+</html>

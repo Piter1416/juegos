@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Lógica</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Lógica" data-botones="1:Borrar,5:Probar"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Logic del 5110: adivinar la clave de cuatro figuras en diez intentos. */
+const F=[['.rrr.','rrrrr','rrrrr','rrrrr','.rrr.'],['..b..','.bbb.','bbbbb','.bbb.','..b..'],['ggggg','ggggg','ggggg','ggggg','ggggg'],['..y..','..y..','.yyy.','.yyy.','yyyyy'],['m...m','.m.m.','..m..','.m.m.','m...m'],['..c..','..c..','ccccc','..c..','..c..'],['ooooo','o...o','o...o','o...o','ooooo'],['w...w','ww.ww','wwwww','.www.','..w..']],P={r:'#ff4f6a',b:'#4aa0ff',g:'#48c870',y:'#ffd21f',m:'#d070ff',c:'#30d8e0',o:'#ff9a3a',w:'#f4f6ff'};
+const nota=(a,b)=>{let n=0,m=0;const x=[],y=[];a.forEach((v,i)=>{if(v===b[i])n++;else{x.push(v);y.push(b[i])}});for(const v of x){const i=y.indexOf(v);if(i>=0){m++;y.splice(i,1)}}return[n,m]};
+Juego({id:'logica',nombre:'Lógica',tono:'#3a2a6a',tono2:'#1a1238',niveles:['5 figuras','6 figuras','8 figuras'],nivel:1,opciones:[{id:'rep',nombre:'Repetidas',v:['no','sí']}],
+ ayuda:['Descubre la clave de cuatro figuras. Cambia cada una con arriba y abajo, y pasa a otra con izquierda y derecha.','{5} prueba. Punto blanco: figura y lugar correctos. Punto rojo: la figura está, pero en otro lugar.','Tienes diez intentos.'],
+ portada(t){degr(0,0,C.W,C.H,'#3a2a6a','#1a1238');C.centrar(true);for(let i=0;i<4;i++)sprite(F[((t>>4)+i*3)%8],10+i*20,30+Math.sin(t*.08+i)*4,P,false,3);C.centrar(false)},
+ robot(g,t){if(t%26)return;const N=g.N;if(!g.pos){g.pos=[];for(let i=0;i<N**4;i++){const c=[i%N,(i/N|0)%N,(i/N/N|0)%N,i/N/N/N|0];if(g.rep||new Set(c).size===4)g.pos.push(c)}}g.pos=g.pos.filter(c=>g.h.every(h=>{const n=nota(h.c,c);return n[0]===h.n[0]&&n[1]===h.n[1]}));g.c=[...g.pos[C.ent(g.pos.length)]];g.tecla('5')},
+ inicio(op){const N=[5,6,8][op.nivel],b=C.mezcla([...Array(N).keys()]),cl=[0,1,2,3].map(i=>op.rep?C.ent(N):b[i]);return{fija:true,tranquilo:true,N,rep:op.rep,h:[],c:[0,1,2,3],cx:0,t:0,fin:0,
+  tecla(k){if(this.fin)return;if(k==='left'||k==='right'){this.cx=(this.cx+(k==='left'?3:1))%4;C.son('toc')}else if(k==='up'||k==='down'){this.c[this.cx]=(this.c[this.cx]+(k==='up'?1:N-1))%N;C.son('pip')}else if(k==='1')this.c=[0,1,2,3];else if(k==='5'){if(!op.rep&&new Set(this.c).size<4){this.av=40;return C.son('mal')}const n=nota(this.c,cl);this.h.push({c:[...this.c],n});C.son(n[0]>1?'moneda':'pop');if(n[0]===4){this.fin=26;this.g=1}else if(this.h.length===10){this.fin=30;this.g=0}}},
+  toca(x,y){const i=Math.floor((x-4)/12);if(y>50&&i>=0&&i<4){if(this.cx===i)this.tecla('up');else this.cx=i}else if(y>50&&x>56)this.tecla('5')},
+  paso(){this.t++;if(this.av)this.av--;if(this.fin&&!--this.fin){const s=this.h.length;C.fin({titulo:this.g?'¡Clave abierta!':'Se acabó',gano:!!this.g,puntos:this.g?(11-s)*10*(op.nivel+1+op.rep):0,detalle:this.g?'En '+s+' intentos':''})}},
+  pinta(){for(let i=0;i<10;i++){const x=3+i*9,h=this.h[i];caja(x,11,8,38,h?'#52408e':'#2c2058');if(h){h.c.forEach((v,j)=>sprite(F[v],x+1,13+j*7,P));for(let j=0;j<4;j++){const c=j<h.n[0]?'#ffffff':j<h.n[0]+h.n[1]?'#ff4f6a':'#241a4a';caja(x+1+j%2*3,42+(j>>1)*3,2,2,c)}}}
+   caja(0,51,96,17,'#10142c');for(let i=0;i<4;i++){const x=4+i*12;caja(x,53,11,13,'#3a2a6a');sprite(F[this.fin&&!this.g?cl[i]:this.c[i]],x+3,57,P);if(i===this.cx&&!this.fin)C.cursor(x,53,11,13)}
+   texto(this.av?'Repetida':this.fin&&!this.g?'Era esta':C.tactil?'5 prueba':'Probar',55,56,this.av?'#ff8a9a':'#ffffff');C.marcador('Intento '+Math.min(10,this.h.length+1),'de 10')}}}});
+}
+</script>
+</body>
+</html>

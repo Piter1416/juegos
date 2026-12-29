@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cinco en línea</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Cinco en línea" data-botones="5:Poner"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Link5: poner fichas y juntar cinco seguidas antes que el teléfono. */
+const CO=11,FI=8,SE=[[1,0],[0,1],[1,1],[1,-1]];
+const linea5=(b,x,y,j)=>{for(const[a,c]of SE){const l=[[x,y]];for(const s of[1,-1])for(let i=1;i<5;i++){const p=x+a*i*s,q=y+c*i*s;if(p<0||q<0||p>=CO||q>=FI||b[q][p]!==j)break;l.push([p,q])}if(l.length>4)return l}return null};
+const pun=(b,x,y,j)=>{let s=0;for(const[a,c]of SE){for(let o=-4;o<=0;o++){let m=0,r=0;for(let i=0;i<5;i++){const p=x+a*(o+i),q=y+c*(o+i);if(p<0||q<0||p>=CO||q>=FI){r=1;break}if(p===x&&q===y)continue;if(b[q][p]===j)m++;else if(b[q][p])r=1}if(!r)s+=[1,8,60,700,20000][m]}}return s+3-Math.abs(x-5)*.5};
+Juego({id:'cinco',nombre:'Cinco en línea',tono:'#1a3a8a',tono2:'#0c1c4a',niveles:['Fácil','Normal','Difícil'],nivel:1,opciones:[{id:'cae',nombre:'Fichas',v:['caen','libres']}],
+ ayuda:['Pon fichas con {5} y junta cinco seguidas: a lo largo, a lo alto o en diagonal.','En Opciones puedes elegir si las fichas caen hasta abajo o se ponen donde quieras.'],
+ portada(t){degr(0,0,C.W,C.H,'#1a3a8a','#0c1c4a');C.centrar(true);for(let i=0;i<5;i++){const y=Math.min(0,(t%90)*2-i*14-40);disco(16+i*16,42+y,6,'#8a5a00');disco(16+i*16,41+y,6,'#ffd21f');disco(16+i*16,41+y,3,'#ffb000')}C.centrar(false)},
+ robot(g,t){if(g.tu===1&&!g.cai&&!g.gan&&t%14===0){const m=g.piensa(1,1);g.cx=m[0];g.cy=m[1];g.tecla('5')}},
+ inicio(op){return{fija:true,tranquilo:true,b:[...Array(FI)].map(_=>Array(CO).fill(0)),tu:1,cx:5,cy:4,cai:null,esp:0,gan:null,t:0,n:0,
+  sitio(x){for(let y=FI-1;y>=0;y--)if(!this.b[y][x])return y;return -1},
+  ops(){const r=[];for(let x=0;x<CO;x++)if(!op.cae){const y=this.sitio(x);if(y>=0)r.push([x,y])}else for(let y=0;y<FI;y++)if(!this.b[y][x])r.push([x,y]);return r},
+  piensa(j,n){let m,s=-1e9;for(const[x,y]of this.ops()){let v=pun(this.b,x,y,j)*1.1+pun(this.b,x,y,-j)*(n?1:.25)+Math.random()*(n===0?220:n===1?14:1);if(!op.cae&&y>0&&n>0){this.b[y][x]=j;v-=pun(this.b,x,y-1,-j)*(n>1?.85:.4);this.b[y][x]=0}if(v>s)s=v,m=[x,y]}return m},
+  pon(x,y){this.cai={x,y,j:this.tu,q:op.cae?y-1:-1,v:0}},
+  tecla(k){if(this.gan)return;if(!op.cae){if(k==='left'||k==='right'){this.cx=(this.cx+(k==='left'?CO-1:1))%CO;return C.son('pip')}}else if(C.nav(this,k,CO,FI))return;if((k==='5'||k==='down')&&this.tu===1&&!this.cai){const y=op.cae?this.cy:this.sitio(this.cx);if(y<0||this.b[y][this.cx])return C.son('mal');this.pon(this.cx,y)}},
+  toca(x,y){const a=Math.floor((x-4)/8),c=Math.floor((y-12)/7);if(a>=0&&a<CO){this.cx=a;this.cy=C.lim(c,0,FI-1);this.tecla('5')}},
+  paso(){this.t++;if(this.gan){if(--this.esp<=0){const y=this.gan.j;return C.fin({titulo:y>0?'¡Ganaste!':y<0?'Perdiste':'Empate',gano:y?y>0:null,puntos:y>0?Math.max(5,(100-this.n)*(op.nivel+1)):0})}return}
+   const c=this.cai;if(c){c.v+=.12;c.q+=c.v;if(c.q>=c.y){this.b[c.y][c.x]=c.j;this.cai=null;this.n++;C.son(c.j>0?'pop':'toc');const l=linea5(this.b,c.x,c.y,c.j);this.ult=[c.x,c.y];if(l){this.gan={l,j:c.j};this.esp=40}else if(!this.ops().length){this.gan={l:[],j:0};this.esp=30}this.tu*=-1;if(!l)this.esp=12}return}
+   if(this.tu===-1&&--this.esp<=0)this.pon(...this.piensa(-1,op.nivel))},
+  pinta(){caja(3,11,90,57,'#0a1440');caja(3,11,89,56,'#2a5fd0');const f=(x,y,j)=>{const X=4+x*8+3,Y=12+Math.round(y*7)+3;disco(X,Y,3,j>0?'#ffd21f':'#ff4f6a');disco(X,Y,1,j>0?'#ffb000':'#c81a3c')};
+   for(let y=0;y<FI;y++)for(let x=0;x<CO;x++)disco(4+x*8+3,12+y*7+3,3,'#12246a');if(this.cai)f(this.cai.x,Math.max(-.3,this.cai.q),this.cai.j);
+   for(let y=0;y<FI;y++)for(let x=0;x<CO;x++)if(this.b[y][x]&&!(this.gan&&this.gan.l.some(p=>p[0]===x&&p[1]===y)&&this.t%8<4))f(x,y,this.b[y][x]);
+   if(this.tu===1&&!this.cai&&!this.gan){if(op.cae)C.cursor(4+this.cx*8-1,12+this.cy*7-1,9,9);else{const y=this.sitio(this.cx);vela(4+this.cx*8,12,7,56,'#ffffff',.18);if(y>=0)C.cursor(4+this.cx*8-1,12+y*7-1,9,9)}}
+   C.marcador(this.tu===1?'Tu turno':'Rival','',"");disco(88,5,3,this.tu===1?'#ffd21f':'#ff4f6a')}}}});
+}
+</script>
+</body>
+</html>

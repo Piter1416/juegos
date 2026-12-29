@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Boliche</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Boliche" data-botones="5:Lanzar"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Bowling: elegir lugar, dirección y fuerza. Diez turnos con la puntuación real. */
+const PB=[[76,0],[82,-4],[82,4],[88,-8],[88,0],[88,8],[94,-12],[94,-4],[94,4],[94,12]];
+const cuenta=j=>{const l=j.flat(),r=[];let i=0,s=0;for(let f=0;f<10;f++){const a=l[i],b=l[i+1],c=l[i+2];if(a===undefined)break;if(f===9){if(j[9]&&(j[9].length===3||(j[9].length===2&&j[9][0]+j[9][1]<10))){s+=j[9].reduce((x,y)=>x+y,0);r.push(s)}break}if(a===10){if(b===undefined||c===undefined)break;s+=10+b+c;i++}else{if(b===undefined)break;if(a+b===10){if(c===undefined)break;s+=10+c}else s+=a+b;i+=2}r.push(s)}return r};
+const rueda=(b,P,N=1)=>{const todos=[b,...P];for(let k=0;k<N;k++)for(let z=0;z<3;z++){for(const o of todos){if(o.f)continue;o.x+=o.vx/3;o.y+=o.vy/3}for(let i=0;i<todos.length;i++)for(let j=i+1;j<todos.length;j++){const p=todos[i],q=todos[j];if(p.f||q.f)continue;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy),R=p.r+q.r;if(d<R&&d>0){const nx=dx/d,ny=dy/d,v=(p.vx-q.vx)*nx+(p.vy-q.vy)*ny,e=(R-d)/(p.m+q.m);p.x-=nx*e*q.m;p.y-=ny*e*q.m;q.x+=nx*e*p.m;q.y+=ny*e*p.m;if(v>0){const I=1.75*v/(1/p.m+1/q.m);p.vx-=I/p.m*nx;p.vy-=I/p.m*ny;q.vx+=I/q.m*nx;q.vy+=I/q.m*ny;if(!q.c){q.c=1;b.ev=1}if(!p.c&&p!==b)p.c=1}}}}for(const p of P){p.vx*=.955;p.vy*=.955;if(p.c&&!p.f&&Math.hypot(p.vx,p.vy)<.12||p.x>104||Math.abs(p.y)>17)p.f=1}};
+Juego({id:'boliche',nombre:'Boliche',tono:'#3a1a4a',niveles:['Fácil','Normal','Difícil'],nivel:1,
+ ayuda:['Ponte en tu lugar con arriba y abajo y pulsa {5}.','Pulsa {5} otra vez para fijar la dirección y otra para la fuerza.','Diez turnos de dos tiros. Pleno y semipleno suman los tiros que siguen, como en el boliche de verdad.'],
+ portada(t){degr(0,0,C.W,C.H,'#3a1a4a','#160a20');C.centrar(true);pista();const x=(t*1.4)%130-10;for(const[a,b]of PB)if(x<a-4)pino(a-4,40+b);bola(x,40);C.centrar(false)},
+ robot(g,t){if(g.f==='pos'){g.obj??=C.lim((g.P.filter(p=>!p.f).sort((a,b)=>a.x-b.x)[0]?.y??0)+(g.P.every(p=>!p.f)?C.az(1,3):0),-9.5,9.5);C.pulsa(g.y<g.obj-.6?'down':g.y>g.obj+.6?'up':'');if(Math.abs(g.y-g.obj)<1&&t%10===0)g.tecla('5')}else if(g.f==='dir'){C.pulsa();if(Math.abs(g.a)<.02)g.tecla('5')}else if(g.f==='fue'&&g.z>.86){g.tecla('5');g.obj=undefined}},
+ inicio(op){const g={fija:true,j:[],y:0,a:0,z:0,f:'pos',q:0,t:0,men:'',P:[],b:null,
+  arma(){this.P=PB.map(([x,y])=>({x:x-2,y,vx:0,vy:0,r:1.7,m:1,f:0,c:0}))},
+  lista(){this.f='pos';this.b={x:8,y:this.y,vx:0,vy:0,r:3.3,m:4.5};this.men=''},
+  tecla(k){if(k!=='5')return;C.son('toc');if(this.f==='pos'){this.f='dir';this.q=0}else if(this.f==='dir'){this.f='fue';this.q=0}else if(this.f==='fue'){this.f='rueda';const v=1.7+this.z*1.9,er=(1-this.z)*.02*(op.nivel+1);this.b.vx=v;this.b.vy=v*(this.a+C.az(-er,er));this.gi=this.a*.004;this.q=0;this.ca=this.P.filter(p=>p.f).length}},
+  toca(){this.tecla('5')},
+  paso(){this.t++;this.q++;const V=[.05,.07,.095][op.nivel];if(this.f==='pos'){this.y=C.lim(this.y+C.mando()[1]*.6,-10,10);this.b.y=this.y}else if(this.f==='dir')this.a=Math.sin(this.q*V)*.2;else if(this.f==='fue')this.z=Math.abs(Math.sin(this.q*V*.8));
+   else if(this.f==='rueda'){const b=this.b;if(!b.canal&&Math.abs(b.y)>14.5){b.canal=1;b.vy=0;b.y=Math.sign(b.y)*17.5;C.son('mal')}b.ev=0;rueda(b,b.canal?[]:this.P);if(b.canal)for(const p of this.P){p.x+=0}if(b.ev)C.son([[900,18],[500,18]]);if(b.x>112||this.q>170){if(this.q>130||this.P.every(p=>p.f||!p.c)){this.P.forEach(p=>{if(p.c)p.f=1});this.anota()}}}
+   else if(this.f==='mira'&&--this.es<=0)this.sigue()},
+  anota(){const n=this.P.filter(p=>p.f).length-this.ca;let u=this.j[this.j.length-1];const lle=u&&(this.j.length<10?u.length===2||u[0]===10:u.length===3||(u.length===2&&u[0]+u[1]<10));if(!u||lle){u=[];this.j.push(u)}u.push(n);const pri=u.length===1;this.men=n===10&&(pri||this.j.length===10)?'¡Pleno!':!pri&&u[u.length-1]+u[u.length-2]===10?'¡Semipleno!':n?n+(n===1?' pino':' pinos'):'¡Canal!';if(n>8||this.men[1]==='S')C.son('gana');this.f='mira';this.es=34},
+  sigue(){const u=this.j[this.j.length-1],n=this.j.length;let otra;if(n<10)otra=u.length===2||u[0]===10;else{const c=u.length===3||(u.length===2&&u[0]+u[1]<10);if(c){const r=cuenta(this.j);return C.fin({titulo:'¡Fin del juego!',puntos:r[r.length-1],gano:r[r.length-1]>=100?true:null})}otra=this.P.every(p=>p.f)}if(otra)this.arma();this.lista()},
+  pinta(){pista();for(const p of this.P){if(!p.f)pino(p.x,40+p.y,p.c?this.t:0)}const b=this.b;if(b.x<112)bola(b.x,40+b.y,this.t);
+   if(this.f==='dir')for(let i=2;i<9;i++)caja(8+i*5,40+this.y+this.a*i*5,2,1,'#e0304a');if(this.f==='fue'){caja(4,62,40,4,'#160a20');caja(4,62,40*this.z,4,this.z>.8?'#5ae07a':this.z>.4?'#ffc83a':'#ff4f6a')}
+   if(this.f==='mira'){const w=ancho(this.men,1);sombra(this.men,42-(w>>1),36,'#ffffff',1)}
+   const r=cuenta(this.j);caja(0,11,96,9,'#ffffff');for(let i=0;i<10;i++){const x=i*9.6|0,u=this.j[i];caja(x,11,1,9,'#8a94a8');if(!u)continue;const l=u.slice(-2).map((v,k,a)=>v===10?'X':k&&a[0]+v===10?'/':v||'-');texto(l.length>1&&i===9?l[1]:l[l.length-1],x+3,12,'#a01530')}
+   texto(['pos','dir','fue'].includes(this.f)?{pos:'Lugar',dir:'Dirección',fue:'Fuerza'}[this.f]:'',50,60,'#e8c8f4');C.marcador('Turno '+Math.min(10,Math.max(1,this.j.length+(this.f!=='mira'&&this.f!=='rueda'&&this.j.length<10&&this.P.every(p=>!p.f)?1:0))),'Total '+(r[r.length-1]||0))}};g.arma();g.lista();return g}});
+function pista(){caja(0,21,96,38,'#22102c');caja(0,25,96,30,'#e0a860');for(let y=25;y<55;y+=4)caja(0,y,96,1,'#c88c48');caja(0,21,96,3,'#4a4458');caja(0,56,96,3,'#4a4458');caja(16,25,1,30,'#8a4a1c');for(let i=-2;i<3;i++)caja(38-Math.abs(i)*3,39+i*5,2,1,'#8a4a1c')}
+function pino(x,y,c){vela(Math.round(x)-1,Math.round(y)+1,4,2,'#000000',.25);disco(x,y,1,'#ffffff');px(x,y-1,'#e0304a');px(x,y+1,'#c8d0dc');if(c)px(x+1,y,'#e0304a')}
+function bola(x,y,t=0){vela(Math.round(x)-3,Math.round(y)+2,7,2,'#000000',.25);disco(x,y,3,'#1a2a7a');disco(x,y,2,'#3a5ae0');px(x-1,y-1,'#ffffff');px(x+(t>>1)%3-1,y+1,'#10142c')}
+}
+</script>
+</body>
+</html>

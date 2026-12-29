@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El caballo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="El caballo" data-botones="1:Inicio,5:Saltar"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Puzzle Chess: el caballo tiene que comerse todos los peones con los saltos justos. */
+const SA=[[1,-2],[2,-1],[2,1],[1,2],[-1,2],[-2,1],[-2,-1],[-1,-2]],CB=['..w.w..','..www..','.wkwww.','wwwwww.','ww.www.','..www..','.wwwww.'],PE=['..rr..','..rr..','.rrrr.','..rr..','.rrrr.'];
+const azar=s=>()=>{s=s*16807%2147483647;return s/2147483647};
+Juego({id:'caballo',nombre:'El caballo',tono:'#5a3a1a',tono2:'#2a1808',etapas:30,
+ ayuda:['Salta en L como en el ajedrez. Elige el salto con {mover} y dalo con {5}.','Come todos los peones antes de quedarte sin saltos. {1} vuelve a empezar.'],
+ portada(t){degr(0,0,C.W,C.H,'#5a3a1a','#2a1808');for(let x=0;x<C.W;x+=8)for(let y=0;y<C.H;y+=8)if((x+y>>3)&1)vela(x,y,8,8,'#ffd8a0',.14);const p=(t%50)/50;sprite(CB,(C.W>>1)-24+p*30,42-Math.sin(p*3.14)*18,{w:'#ffffff',k:'#2a1808'},false,2);if(p<.95)sprite(PE,(C.W>>1)+8,40,{r:'#e0304a'},false,2)},
+ robot(g,t){if(t%18||g.an)return;const s=g.sol[g.n];if(!s)return;g.d=SA.findIndex(v=>v[0]===s[0]-g.x&&v[1]===s[1]-g.y);g.tecla('5')},
+ inicio(op){const e=op.etapa,r=azar(e*7919+13),n=2+Math.floor(e/3),T=e<9?5:e<20?6:7;let x=r()*T|0,y=r()*T|0;const x0=x,y0=y,sol=[],pe=[],us=new Set([y*8+x]);
+  for(let i=0;i<n;i++){const o=SA.map(s=>[x+s[0],y+s[1]]).filter(p=>p[0]>=0&&p[1]>=0&&p[0]<T&&p[1]<T&&!us.has(p[1]*8+p[0]));if(!o.length)break;[x,y]=o[r()*o.length|0];us.add(y*8+x);sol.push([x,y]);if(r()<.62||i===n-1)pe.push(y*8+x)}
+  const lim=sol.length+(e<6?1:0),S=8,ox=(66-T*S>>1)+1,oy=11+(57-T*S>>1);return{fija:true,tranquilo:true,sol,x:x0,y:y0,pe:new Set(pe),d:0,n:0,an:0,ox0:x0,oy0:y0,t:0,fin:0,
+  val(i){const p=this.x+SA[i][0],q=this.y+SA[i][1];return p>=0&&q>=0&&p<T&&q<T},
+  de(){this.x=x0;this.y=y0;this.pe=new Set(pe);this.n=0;this.fin=0;this.an=0;this.d=0;this.arr()},arr(){while(!this.val(this.d))this.d=(this.d+1)%8},
+  tecla(k){if(k==='1'){C.son('toc');return this.de()}if(this.an||this.fin)return;if(k==='right'||k==='down'||k==='left'||k==='up'){const s=k==='right'||k==='down'?1:7;do this.d=(this.d+s)%8;while(!this.val(this.d));C.son('pip')}else if(k==='5'){this.ox0=this.x;this.oy0=this.y;this.x+=SA[this.d][0];this.y+=SA[this.d][1];this.n++;this.an=9;C.son('toc')}},
+  toca(a,b){const p=Math.floor((a-ox)/S),q=Math.floor((b-oy)/S),i=SA.findIndex(s=>this.x+s[0]===p&&this.y+s[1]===q);if(i>=0&&this.val(i)){this.d=i;this.tecla('5')}},
+  paso(){this.t++;if(this.fin&&!--this.fin){if(this.g)C.fin({titulo:'¡Bien!',gano:true,puntos:e*10,detalle:'Tablero '+e});else this.de();return}if(this.an&&!--this.an){const i=this.y*8+this.x;if(this.pe.delete(i))C.son('pop');this.arr();if(!this.pe.size){this.fin=14;this.g=1}else if(this.n>=lim){this.fin=34;this.g=0;C.son('mal')}}},
+  pinta(){caja(ox-2,oy-2,T*S+4,T*S+4,'#1c0e04');for(let q=0;q<T;q++)for(let p=0;p<T;p++)caja(ox+p*S,oy+q*S,S,S,(p+q)&1?'#a86a34':'#f0d0a0');
+   if(!this.an&&!this.fin)SA.forEach((s,i)=>{if(this.val(i)){const X=ox+(this.x+s[0])*S,Y=oy+(this.y+s[1])*S;i===this.d?(vela(X,Y,S,S,'#3ecb66',.55),C.cursor(X,Y,S,S,'#ffffff')):caja(X+3,Y+3,2,2,'#3ecb66')}});
+   for(const i of this.pe)sprite(PE,ox+i%8*S+1,oy+(i>>3)*S+2,{r:'#d01c3a'});const k=1-this.an/9,X=this.ox0+(this.x-this.ox0)*k,Y=this.oy0+(this.y-this.oy0)*k,h=this.an?Math.sin(k*3.14)*5:0;const u=this.an?[X,Y]:[this.x,this.y];if(h)vela(Math.round(ox+u[0]*S+1),Math.round(oy+u[1]*S+6),6,2,'#000000',.3);for(const[a,b]of[[0,1],[2,1],[1,0],[1,2]])sprite(CB,ox+u[0]*S+a,oy+u[1]*S+b-h,{w:'#4a2a10',k:'#4a2a10'});sprite(CB,ox+u[0]*S+1,oy+u[1]*S+1-h,{w:'#ffffff',k:'#23140a'});
+   texto('Saltos',66,16,'#ffd8a0');texto(lim-this.n,66,26,'#ffffff',1);texto('Peones',66,42,'#ffd8a0');texto(this.pe.size,66,52,'#ffffff',1);C.marcador('Tablero '+e,this.fin&&!this.g?'¡Sin saltos!':'')}}}});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Solitario</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Solitario" data-botones="1:Subir,5:Elegir"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Klondike de una en una, como el Solitaire de los Serie 40. */
+const RA=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],GL={A:'010101111101101','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110',J:'011001001101010',Q:'010101101111011',K:'101101110101101'};
+const PAL=[['r.r','rrr','rrr','.r.'],['.r.','rrr','rrr','.r.'],['.k.','kkk','kkk','.k.'],['.k.','k.k','kkk','.k.']],rojo=p=>p<2;
+const chico=(s,x,y,c)=>{for(const h of s==='10'?['i','0']:[s]){if(h==='i'){caja(x,y,1,5,c);x+=2;continue}const g=h==='0'?'111101101101111':GL[h];for(let i=0;i<15;i++)if(g[i]==='1')px(x+i%3,y+(i/3|0),c);x+=4}};
+const X=i=>2+i*13.3|0;
+const palo=(p,x,y,e=1)=>sprite(PAL[p],x,y,{r:'#d8203c',k:'#20242e'},false,e);
+const naipe=(c,x,y,h=15)=>{caja(x,y,12,h,'#0c3a22');if(!c.v){caja(x,y,11,h-1,'#ffffff');caja(x+1,y+1,9,h-2,'#3a62c8');for(let j=2;j<h-2;j+=2)for(let i=2+(j>>1&1);i<9;i+=2)px(x+i,y+j,'#8aa8f0');return}caja(x,y,11,h-1,'#ffffff');caja(x,y,11,1,'#c8d0d8');const k=rojo(c.p)?'#d8203c':'#20242e';chico(RA[c.n],x+1,y+1,k);palo(c.p,x+8-(c.n===10?0:0),y+1);if(h>12)palo(c.p,x+3,y+7,2)};
+Juego({id:'solitario',nombre:'Solitario',tono:'#1a7a48',tono2:'#0a4426',
+ ayuda:['Ordena los cuatro palos del as al rey arriba a la derecha.','En la mesa, pon cartas en orden bajando y alternando rojo y negro. Solo un rey va en un hueco.','{5} toma y suelta; en el mazo saca otra carta. {1} sube la carta a su palo.'],
+ portada(t){degr(0,0,C.W,C.H,'#1a7a48','#0a4426');C.centrar(true);for(let i=0;i<7;i++){const a=Math.sin(t*.04+i*.5);naipe({p:i%4,n:1+(i*2+(t>>6))%13,v:1},8+i*11,36+a*5)}C.centrar(false)},
+ robot(g,t){if(t%8||g.fin)return;const M=g.jugadas();if(M.length){const m=M[0];if(m.f){g.sube(m.de)}else{g.mueve(m.de,m.i,m.a)}g.nada=0;const c=typeof m.a==='number'?m.a:m.de;if(typeof c==='number'){g.fi=1;g.co=c}else{g.fi=0;g.co=1}}else{if((g.nada=(g.nada||0)+1)>60)return C.fin({titulo:'Sin salida',gano:null,puntos:g.pts});g.fi=0;g.co=0;g.saca()}},
+ inicio(op){const z=C.mezcla([...Array(52).keys()]).map(i=>({p:i/13|0,n:i%13+1,v:0})),g={fija:true,tranquilo:true,maz:[],des:[],fu:[[],[],[],[]],me:[],fi:1,co:0,su:0,to:null,pts:0,t:0,fin:0,
+  pila(k){return k==='d'?this.des:typeof k==='string'?this.fu[+k[1]]:this.me[k]},
+  saca(){C.son('toc');if(this.maz.length){const c=this.maz.pop();c.v=1;this.des.push(c)}else{while(this.des.length){const c=this.des.pop();c.v=0;this.maz.push(c)}this.pts=Math.max(0,this.pts-20)}},
+  enMesa(c,k){const m=this.me[k],u=m[m.length-1];return u?u.v&&u.n===c.n+1&&rojo(u.p)!==rojo(c.p):c.n===13},
+  enFu(c){return this.fu[c.p].length===c.n-1},
+  destapa(k){if(typeof k==='number'){const m=this.me[k],u=m[m.length-1];if(u&&!u.v){u.v=1;this.pts+=5}}},
+  mueve(de,i,a){const o=this.pila(de),l=o.splice(i);this.pila(a).push(...l);if(de==='d')this.pts+=5;this.destapa(de);C.son('pop');this.ve()},
+  sube(de){const o=this.pila(de),c=o[o.length-1];if(!c||!c.v||!this.enFu(c)){C.son('mal');return false}o.pop();this.fu[c.p].push(c);this.pts+=10;this.destapa(de);C.son('moneda');this.ve();return true},
+  ve(){if(this.fu.every(f=>f.length===13))this.fin=20},
+  jugadas(){const r=[];for(const de of[0,1,2,3,4,5,6,'d']){const o=this.pila(de),c=o[o.length-1];if(c&&c.v&&this.enFu(c)&&(c.n<3||this.fu.every((f,p)=>rojo(p)===rojo(c.p)||f.length>=c.n-2)))r.push({f:1,de})}
+   for(let k=0;k<7;k++){const m=this.me[k],i=m.findIndex(c=>c.v);if(i>0||i===0&&m[0].n!==13)for(let a=0;a<7;a++)if(a!==k&&this.enMesa(m[i],a)&&(i>0||this.me[a].length)){r.push({de:k,i,a});break}}
+   const c=this.des[this.des.length-1];if(c)for(let a=0;a<7;a++)if(this.enMesa(c,a)){r.push({de:'d',i:this.des.length-1,a});break}
+   if(!r.length)for(const de of['d',0,1,2,3,4,5,6]){const o=this.pila(de),c=o[o.length-1];if(c&&c.v&&this.enFu(c))r.push({f:1,de})}return r},
+  lugar(){return this.fi?this.co:this.co===1?'d':this.co>2?'f'+(this.co-3):null},
+  tecla(k){if(this.fin)return;if(k==='left'||k==='right'){const s=k==='left'?6:1;do this.co=(this.co+s)%7;while(!this.fi&&this.co===2);this.su=0;return C.son('pip')}
+   if(k==='up'){if(!this.fi)return;const m=this.me[this.co],a=m.filter(c=>c.v).length;if(!this.to&&this.su<a-1)this.su++;else{this.fi=0;this.su=0;if(this.co===2)this.co=1}return C.son('pip')}
+   if(k==='down'){if(!this.fi)this.fi=1;else if(this.su)this.su--;return C.son('pip')}
+   if(k==='1'){const l=this.to?this.to.de:this.lugar();this.to=null;if(l!==null&&(typeof l==='number'||l==='d'))this.sube(l);this.su=0;return}
+   if(k!=='5')return;if(!this.fi&&this.co===0){this.to=null;return this.saca()}
+   const l=this.lugar(),o=this.pila(l);if(!this.to){if(!o.length)return C.son('mal');const i=o.length-1-(this.fi?this.su:0);if(!o[i].v)return C.son('mal');this.to={de:l,i};return C.son('toc')}
+   const T=this.to,c=this.pila(T.de)[T.i],uno=T.i===this.pila(T.de).length-1;this.to=null;this.su=0;if(l===T.de){if(uno&&(typeof l==='number'||l==='d')&&this.enFu(c))this.sube(l);return}if(typeof l==='number'&&this.enMesa(c,l))this.mueve(T.de,T.i,l);else if(typeof l==='string'&&l!=='d'&&uno&&typeof T.de!=='string'&&this.enFu(c)||l?.[0]==='f'&&uno&&this.enFu(c))this.sube(T.de);else C.son('mal')},
+  toca(x,y){const i=C.lim(Math.floor((x-1)/13.3),0,6);if(y<17){if(i===2)return;this.fi=0;this.co=i;this.su=0}else{this.fi=1;this.co=i;const m=this.me[i],a=this.alt(i),v=m.filter(c=>c.v).length;let k=0;a.forEach((q,j)=>{if(y>=q&&m[j].v)k=j});this.su=m.length&&!this.to?C.lim(m.length-1-k,0,v-1):0}this.tecla('5')},
+  alt(k){const m=this.me[k],d=m.filter(c=>!c.v).length,u=m.length-d,p=u>1?Math.min(7,(34-d*2)/(u-1)):7;let y=19;return m.map(c=>{const q=Math.round(y);y+=c.v?p:2;return q})},
+  paso(){this.t++;if(this.fin&&!--this.fin){const s=this.t/30|0;C.fin({titulo:'¡Completo!',gano:true,puntos:this.pts+Math.max(0,1200-s),detalle:(s/60|0)+' min'})}},
+  pinta(){const hueco=(x,y)=>{caja(x,y,11,14,'#0f5a34');marco(x,y,11,14,'#3a9a64')};
+   if(this.maz.length)naipe({v:0},X(0),2);else{hueco(X(0),2);disco(X(0)+5,8,2,'#3a9a64')}if(this.des.length){naipe(this.des[this.des.length-1],X(1),2)}else hueco(X(1),2);
+   texto(this.maz.length,X(2)+1,5,'#a8e8c4');for(let p=0;p<4;p++){const f=this.fu[p];if(f.length)naipe(f[f.length-1],X(3+p),2);else{hueco(X(3+p),2);palo(p,X(3+p)+4,7)}}
+   for(let k=0;k<7;k++){const m=this.me[k],a=this.alt(k);if(!m.length)hueco(X(k),19);m.forEach((c,i)=>naipe(c,X(k),a[i]))}
+   const T=this.to;if(T){const o=this.pila(T.de),y=typeof T.de==='number'?this.alt(T.de)[T.i]:2,x=T.de==='d'?X(1):typeof T.de==='number'?X(T.de):X(3+ +T.de[1]),h=typeof T.de==='number'?this.alt(T.de)[o.length-1]+14-y:14;vela(x,y,11,h,'#ffd21f',.45)}
+   if(this.fi){const a=this.alt(this.co),i=a.length-1-this.su,y=a.length?a[i]:19;C.cursor(X(this.co)-1,y-1,13,(a.length?a[a.length-1]:19)+15-y+1,'#ffe27a')}else C.cursor(X(this.co)-1,1,13,16,'#ffe27a')}};
+  for(let k=0;k<7;k++){g.me.push(z.splice(0,k+1));g.me[k][k].v=1}g.maz=z;return g}});
+}
+</script>
+</body>
+</html>

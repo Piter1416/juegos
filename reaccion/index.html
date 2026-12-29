@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reacción</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Reacción" data-botones="5:Centro"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Inspirado en React, el juego oculto del 3210. No hay reglas documentadas: es una versión libre de reflejos. */
+const Q=[['up',0,-1,'#ff4f6a'],['left',-1,0,'#ffb52e'],['5',0,0,'#7a5cff'],['right',1,0,'#22b8e8'],['down',0,1,'#38c46a']];
+Juego({id:'reaccion',nombre:'Reacción',tono:'#123a5a',tono2:'#081a30',niveles:['Lento','Normal','Rápido'],nivel:1,
+ ayuda:['Se enciende una luz: pulsa la tecla de ese lado antes de que se apague.','La del centro es {5}. Si aparece una luz gris no toques nada.','Tres fallos y se acaba. Cada vez va más rápido.'],
+ portada(t){degr(0,0,C.W,C.H,'#123a5a','#081a30');C.centrar(true);Q.forEach((q,i)=>luz(q,(t>>3)%5===i));C.centrar(false)},
+ fondo(){degr(0,0,C.W,C.H,'#123a5a','#081a30')},
+ robot(g){if(g.f==='on'&&!g.gris&&g.q<g.lim*.45&&!g.lis){g.lis=1;C.toque(Math.random()<.965?Q[g.i][0]:'up')}},
+ inicio(op){return{fija:true,n:0,vid:3,pts:0,f:'esp',q:25,i:0,lim:40,gris:false,ef:0,med:[],
+  sig(){this.f='esp';this.q=Math.max(6,16-(this.n>>2))+C.ent(12);this.lis=0},
+  tecla(k){if(this.f!=='on')return k!=='nada'&&this.f==='esp'&&this.q<5?0:0;const b=Q.findIndex(q=>q[0]===k);if(b<0)return;if(this.gris||b!==this.i)return this.falla();const r=this.lim-this.q;this.med.push(r);this.pts+=5+Math.round(this.q/this.lim*20);this.n++;this.ef=8;this.bien=1;C.son('pop');this.sig()},
+  falla(){this.vid--;this.ef=14;this.bien=0;C.son('mal');if(this.vid<=0)return C.fin({titulo:'¡Tres fallos!',puntos:this.pts,gano:null,detalle:'Seguidas: '+this.n});this.sig()},
+  toca(x,y){let m=0,d=99;Q.forEach((q,i)=>{const e=Math.hypot(48+q[1]*24-x,39+q[2]*18-y);if(e<d)d=e,m=i});if(d<14)this.tecla(Q[m][0])},
+  paso(){if(this.ef)this.ef--;if(--this.q>0)return;if(this.f==='esp'){let j;do j=C.ent(5);while(j===this.i&&Math.random()<.8);this.i=j;this.f='on';this.gris=this.n>6&&Math.random()<.16;this.lim=this.q=Math.max(11,[52,40,28][op.nivel]-this.n*.7);if(!this.gris)C.son([[500+j*110,40]])}else if(this.gris){this.n++;this.pts+=10;this.sig()}else this.falla()},
+  pinta(){Q.forEach((q,i)=>luz(q,this.f==='on'&&this.i===i,this.gris));if(this.f==='on'){const w=Math.round(this.q/this.lim*92);caja(2,65,92,2,'#0a1c30');caja(2,65,w,2,this.gris?'#9aa4b8':Q[this.i][3])}
+   if(this.ef&&!this.bien)vela(0,11,96,57,'#ff2040',this.ef/30);C.marcador('',String(this.pts));for(let i=0;i<this.vid;i++)caja(3+i*5,3,3,4,'#ff5a6a')}}}});
+function luz(q,on,g){const x=48+q[1]*24,y=38+q[2]*18,c=g&&on?'#c8d0dc':q[3];disco(x,y+1,8,'#061222');disco(x,y,8,on?'#ffffff':'#20485e');disco(x,y,7,c);if(!on)for(let j=-7;j<8;j++)for(let i=-7;i<8;i++)if(i*i+j*j<56)vela(x+i,y+j,1,1,'#0a2034',.68);if(on){disco(x-2,y-3,2,'#ffffff')}}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Castillos</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Castillos" data-botones="1:Romper,3:Inicio,5:Empujar"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Munkiki's Castles: un monito que empuja y rompe bloques, junta monedas y no debe caerse.
+   Los niveles son propios; un programa comprobó que todos tienen solución. */
+const NV=[["...  Xc..... @....c. B.c.... .M.....  .M.M..M  .","1012237333"],["c@c.. ....... ...M.B. ...M..  .....X MMc....  B.","311225511122"],["...  M..c.  .@.B..  ..X.M.  ....B. .B.cc.  ....M","221123377330003"],["c..  ......M ....B.. X..M... B@cc..  c...M. .M.X","13720333233104430"],[".... cX...cB  ...@...  c..M... .BM...M .XM.c.. .","1122200043051151122"],[".cM  M.c..B. ....Mc  ....@. B....M  .cBB..  ...X","300012520511101222363"],[".. ...M..B M....X. ....c.. c..cB.@  .M..X.. Bc..","00430511112112632237003"],[".   B..@. c....B. .MBccBc  ......  ...c.. ..MXXM","32333311112220334107773322"],["c.BM. X...c.M ....cB  .....B  Mc..X@  ....Bc M..","2073000303121253221430551112"],["@   ...X.  X    c  Mc.cB.B  M....MB  .Bc..X. cM.","22222153005160332215511000311212"],[".. @..BXc  .XBcM.  c.cM..  .    .. BX.c..B .MXB.","25211300161362213737333000"],[".B.  .XcMM.     .@c c..cc..  B.B.MB  c...B.  ...","1233225544305111113223114400"],["c.XB  .c...@B ..MXB.  .cB.X  M...cc c.  .MB ...M","511012203333330312622512030016632511"],["BcX  ..cBX.  cX.M..c  ..cBc.. .B@M..B   ....MX .","211002233005040022255025110403011"],["..B. B.XXcB. ..@..M. .  .Mc  .cBXBX  M.M..c   cc","30722212213003000337725016623622"],["Bc. .cB..M.     ...  c.c@B.  .B..cM .Bc.X.. ...X","213001100312236636255111414413312234400"]],W=8,H=6,DI={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]},OR=['up','right','down','left'];
+const MO=['.nnnn.','nnccnn','nkcckn','.cccc.','..nn..','.nccn.','n.nn.n','..n.n.'],MB=['.nnnn.','nnnnnn','nnnnnn','.nnnn.','..nn..','.nnnn.','n.nn.n','..n.n.'],PM={n:'#7a4420',c:'#f4c890',k:'#15131f'};
+Juego({id:'castillos',nombre:'Castillos',tono:'#4a3a8a',tono2:'#1a1440',etapas:NV.length,
+ ayuda:['Camina con {mover} y junta todas las monedas sin caer al foso.','{5} empuja el bloque que tienes delante: si cae al foso, sirve de puente. {1} rompe los bloques agrietados.','{3} vuelve a empezar el castillo.'],
+ fondo(){degr(0,0,C.W,C.H,'#4a3a8a','#16103a');for(let i=0;i<50;i++)px(i*43%C.W,i*29%C.H,i%4?'#6a5ab0':'#c8c0ff')},
+ portada(t){this.fondo();const b=C.H-10;for(let x=0;x<C.W;x+=12)losa(x,b,0,(x/12)&1);C.centrar(true);cubo(56,b-C.my-9,'B');sprite(MO,30+Math.sin(t*.06)*10,b-C.my-20+Math.abs(Math.sin(t*.25))*-2,PM,false,2);moneda(76,28+Math.sin(t*.1)*2,t);C.centrar(false)},
+ robot(g,t){if(t%9||g.an||g.fin)return;const d=+g.sol[g.k++];if(isNaN(d))return;const k=OR[d%4];if(d<4)return g.tecla(k);g.dir=k;const[a,b]=DI[k],c=g.g[(g.y+b)*W+g.x+a];g.tecla(c==='X'?'1':'5')},
+ inicio(op){const[l,sol]=NV[op.etapa-1];const g={fija:true,tranquilo:true,sol,vid:3,t:0,pas:0,
+  de(){this.g=[...l.replace('@','.')];const p=l.indexOf('@');this.x=this.ax=p%W;this.y=this.ay=p/W|0;this.dir='down';this.an=0;this.k=0;this.fin=0;this.mb=null;this.pol=[]},
+  tecla(k){if(this.an||this.fin)return;if(k==='3'){C.son('toc');return this.de()}
+   if(DI[k]){this.dir=k;const x=this.x+DI[k][0],y=this.y+DI[k][1];if(x<0||y<0||x>=W||y>=H)return;const c=this.g[y*W+x];if('BXM'.includes(c))return;this.anda(x,y);if(c===' '){this.cae=1;return}if(c==='c'){this.g[y*W+x]='.';this.coge=1}return}
+   const[a,b]=DI[this.dir],x=this.x+a,y=this.y+b,c=x<0||y<0||x>=W||y>=H?'':this.g[y*W+x];
+   if(k==='5'){if(c!=='B')return C.son('mal');const p=x+a,q=y+b,e=p<0||q<0||p>=W||q>=H?'M':this.g[q*W+p];if(e!=='.'&&e!==' ')return C.son('mal');this.g[y*W+x]='.';this.g[q*W+p]=e===' '?'.':'B';this.mb={x:p,y:q,ox:x,oy:y,hoyo:e===' '};if(e===' ')this.g[q*W+p]=' ';this.anda(x,y);C.son([[160,50],[130,50]])}
+   if(k==='1'){if(c!=='X')return C.son('mal');this.g[y*W+x]='.';for(let i=0;i<10;i++)this.pol.push({x:x*12+6,y:y*8+14,vx:C.az(-1.2,1.2),vy:C.az(-2,0),t:14});C.son('pum')}},
+  anda(x,y){this.ax=this.x;this.ay=this.y;this.x=x;this.y=y;this.an=6;this.pas++},
+  toca(x,y){const p=Math.floor(x/12),q=Math.floor((y-17)/8),dx=p-this.x,dy=q-this.y;if(!dx&&!dy)return;const k=Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'),c=this.g[(this.y+DI[k][1])*W+this.x+DI[k][0]];this.dir=k;this.tecla(c==='B'?'5':c==='X'?'1':k)},
+  paso(){this.t++;for(const p of this.pol){p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.t--}this.pol=this.pol.filter(p=>p.t>0);
+   if(this.fin){if(!--this.fin){if(this.g.includes('c')){if(--this.vid<=0)return C.fin({titulo:'¡Al foso!',gano:false,detalle:'Castillo '+op.etapa});this.de()}else C.fin({titulo:'¡Castillo '+op.etapa+'!',gano:true,puntos:op.etapa*100+Math.max(0,sol.length*2-this.pas)*5,detalle:this.pas+' pasos'})}return}
+   if(this.an&&!--this.an){if(this.mb){const m=this.mb;if(m.hoyo){this.g[m.y*W+m.x]='.';C.son('pum')}this.mb=null}if(this.coge){this.coge=0;C.son('moneda');if(!this.g.includes('c'))this.fin=16}if(this.cae){this.cae=0;this.fin=26;this.pie=1;C.son('pierde')}}},
+  pinta(){const q=this.an/6,X=this.x+(this.ax-this.x)*q,Y=this.y+(this.ay-this.y)*q;
+   for(let y=0;y<H;y++){for(let x=0;x<W;x++)if(this.g[y*W+x]!==' ')losa(x*12,18+y*8,y<H-1&&this.g[(y+1)*W+x]!==' '?0:1,(x+y)&1)}
+   for(let y=0;y<H;y++){for(let x=0;x<W;x++){const c=this.g[y*W+x],m=this.mb&&this.mb.x===x&&this.mb.y===y;if(m){const M=this.mb,a=M.x+(M.ox-M.x)*q,b=M.y+(M.oy-M.y)*q;cubo(a*12,18+b*8+(M.hoyo?Math.max(0,3-this.an)*3:0),'B')}else if('BXM'.includes(c))cubo(x*12,18+y*8,c);else if(c==='c')moneda(x*12+6,18+y*8+1+Math.sin(this.t*.12+x)*1,this.t+x*5)}
+    if(Math.ceil(Y-.01)===y){const c=this.fin&&this.g.includes('c')?(26-this.fin):0;if(c<14){vela(Math.round(X*12)+3,18+Math.round(Y*8)+5,6,2,'#000000',.3);sprite(this.dir==='up'?MB:MO,X*12+3,18+Y*8-2-(this.an?Math.sin(q*3.14)*2:0)+c*2,PM)}}}
+   for(const p of this.pol)caja(p.x,p.y,2,2,'#c89a6a');C.marcador('Castillo '+op.etapa,'');for(let i=0;i<this.vid;i++)sprite(['r.r','rrr','.r.'],56+i*5,3,{r:'#ff5a6a'});disco(78,5,2,'#ffd21f');texto(this.g.filter(c=>c==='c').length,84,1,'#ffffff')}};g.de();return g}});
+function losa(x,y,b,k){caja(x,y,12,8,k?'#b8a8d8':'#a898cc');caja(x,y,12,1,'#d8ccf0');caja(x+11,y,1,8,'#9484ba');if(b){caja(x,y+8,12,4,'#5a4a86');caja(x+(k?3:7),y+8,1,4,'#463870')}}
+function cubo(x,y,c){x=Math.round(x);y=Math.round(y);const[a,b,d]={B:['#f0a848','#c87a24','#8a4e10'],X:['#d8c8b0','#a8947a','#6e5c48'],M:['#7a88a8','#56627e','#363f56']}[c];caja(x,y-5,12,8,a);caja(x,y-5,12,1,'#ffffff');caja(x,y+3,12,5,b);caja(x,y+7,12,1,d);if(c==='X'){linea(x+3,y-4,x+6,y,d);linea(x+6,y,x+4,y+6,d);linea(x+6,y,x+9,y+2,d)}else if(c==='B'){marco(x+2,y-3,8,4,b)}else{caja(x+5,y+3,1,4,d);caja(x+2,y-2,8,1,b)}}
+function moneda(x,y,t){const w=Math.max(1,Math.round(Math.abs(Math.sin(t*.09))*3));x=Math.round(x);y=Math.round(y);caja(x-w,y-2,w*2,6,'#a06a00');caja(x-w,y-3,w*2,6,'#ffd21f');caja(x-Math.max(0,w-1),y-2,1,4,'#fff4b0')}
+}
+</script>
+</body>
+</html>

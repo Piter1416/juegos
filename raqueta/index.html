@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Raqueta</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Raqueta" data-botones="1:Globo,5:Golpe"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Racket: tenis de un lado al otro. Donde le pegas a la pelota decide a dónde va. */
+Juego({id:'raqueta',nombre:'Raqueta',tono:'#1c6a4a',niveles:['Fácil','Normal','Difícil'],nivel:1,
+ opciones:[{id:'pts',nombre:'Hasta',v:['5','7','11'],d:1}],
+ ayuda:['Sube y baja con {mover}. La raqueta devuelve sola la pelota.','Con {5} justo al tocarla le pegas fuerte. Con la orilla de la raqueta sale más inclinada.','Gana quien llega primero a los puntos, con dos de ventaja.'],
+ portada(t){cancha();const x=C.W/2+Math.sin(t*.08)*C.W*.36;disco(x,C.H/2+Math.sin(t*.13)*14,2,'#f0ff6a');jug(8,C.H/2-7+Math.sin(t*.13)*9,'#e8304a');jug(C.W-10,C.H/2-7+Math.sin(t*.11)*9,'#2a5fe0')},
+ robot(g){const b=g.b,y=b.vx<0?g.va(8)+(g.ap||0):C.H/2;C.pulsa(g.y+7<y-2?'down':g.y+7>y+2?'up':'');if(b.x<13&&b.vx<0&&Math.random()<.35)C.toque('5');if(b.vx>0)g.ap=C.az(-7,7)},
+ inicio(op){const M=[5,7,11][op.pts],V=[.95,1.32,1.8][op.nivel];return{y:C.H/2-7,o:C.H/2-7,a:0,z:0,s:1,t:0,esp:40,fu:0,b:{x:C.W/2,y:C.H/2,vx:0,vy:0},est:[],err:0,men:'',gol:0,
+  va(x){let y=this.b.y+this.b.vy*Math.abs((x-this.b.x)/(this.b.vx||1));const a=14,b=C.H-4,h=b-a;y=((y-a)%(h*2)+h*2)%(h*2);return a+(y>h?h*2-y:y)},
+  tecla(k){if(k==='5'||k==='1'){this.fu=6;this.glo=k==='1'}},
+  toca(x,y){this.fu=6},
+  punto(yo){yo?this.a++:this.z++;C.son(yo?'moneda':'mal');this.men=yo?'¡Punto!':'Punto rival';this.esp=45;this.s=yo?1:-1;this.b={x:C.W/2,y:C.H/2,vx:0,vy:0};if(Math.max(this.a,this.z)>=M&&Math.abs(this.a-this.z)>1)C.fin({titulo:this.a>this.z?'¡Ganaste!':'Perdiste',detalle:this.a+' a '+this.z,gano:this.a>this.z})},
+  paso(){this.t++;if(this.fu)this.fu--;const m=C.mando()[1];this.y=C.lim(this.y+m*2.2,11,C.H-15);const b=this.b;
+   const q=b.vx>0?this.va(C.W-9)+this.err:C.H/2;this.o=C.lim(this.o+C.lim(q-7-this.o,-V,V),11,C.H-15);
+   if(this.esp){if(!--this.esp){b.vx=1.7*this.s;b.vy=C.az(-.8,.8);this.men=''}return}
+   this.est.push([b.x,b.y]);if(this.est.length>5)this.est.shift();b.x+=b.vx;b.y+=b.vy;if(b.y<14||b.y>C.H-4){b.vy*=-1;b.y=C.lim(b.y,14,C.H-4);C.son('toc')}
+   const pega=(py,s)=>{const d=(b.y-py-7)/8,f=s>0&&this.fu,v=Math.min(4.2,Math.abs(b.vx)*(f&&!this.glo?1.32:1.05));b.vx=s*(f&&this.glo?1.5:v);b.vy=d*1.9+(f&&this.glo?C.az(-.6,.6):0);C.son(f?[[700,40],[1100,30]]:[[520,30]]);this.gol=5;this.err=C.az(-1,1)*(7.5-op.nivel*1.3+Math.max(0,Math.abs(b.vx)-2.4)*3);if(s<0&&Math.random()<.12+op.nivel*.12)b.vx*=1.25};
+   if(b.vx<0&&b.x<=11&&b.x>5&&b.y>this.y-2&&b.y<this.y+16)pega(this.y,1);if(b.vx>0&&b.x>=C.W-12&&b.x<C.W-6&&b.y>this.o-2&&b.y<this.o+16)pega(this.o,-1);
+   if(b.x<-3)this.punto(false);else if(b.x>C.W+3)this.punto(true)},
+  pinta(){cancha();jug(8,this.y,'#e8304a',this.fu);jug(C.W-10,this.o,'#2a5fe0');this.est.forEach((p,i)=>vela(Math.round(p[0])-1,Math.round(p[1])-1,3,3,'#f0ff6a',.1+i*.08));vela(Math.round(this.b.x)-1,Math.round(this.b.y)+3,4,1,'#000000',.3);disco(this.b.x,this.b.y,1,'#f0ff6a');px(this.b.x-1,this.b.y-1,'#ffffff');
+   C.marcador('Tú '+this.a,this.z+' Rival');if(this.men)sombra(this.men,(C.W-ancho(this.men,1))>>1,24,'#ffffff',1)}}}});
+function cancha(){degr(0,0,C.W,C.H,'#1c7a52','#125a3c');for(let x=0;x<C.W;x+=16)vela(x,10,8,C.H,'#ffffff',.04);marco(3,12,C.W-6,C.H-14,'#e8f4ec');caja(C.W*.25,12,1,C.H-14,'#e8f4ec');caja(C.W*.75,12,1,C.H-14,'#e8f4ec');caja(C.W*.25,(C.H+10)>>1,C.W*.5,1,'#e8f4ec');caja(C.W>>1,10,2,C.H,'#0c3a28');for(let y=11;y<C.H;y+=3)caja(C.W>>1,y,1,1,'#ffffff')}
+function jug(x,y,c,f){y=Math.round(y);caja(x-1,y,4,14,'#0c3a28');caja(x-1,y,3,14,c);caja(x,y+1,1,12,f?'#ffffff':'#ffd8d8')}
+}
+</script>
+</body>
+</html>

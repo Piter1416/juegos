@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Trivia</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Trivia" data-botones="5:Elegir"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Adventure Quiz: diez preguntas de cultura general. La primera respuesta escrita es la correcta; al jugar se revuelven. */
+const Q=`¿Cuál es el planeta más grande?|Júpiter|Saturno|Marte
+¿Cuántos lados tiene un hexágono?|Seis|Cinco|Ocho
+¿Qué océano es el más grande?|Pacífico|Atlántico|Índico
+¿Quién escribió Don Quijote?|Cervantes|Neruda|Borges
+¿Cuál es la capital del Perú?|Lima|Cusco|Quito
+¿Cuántos huesos tiene un adulto?|206|150|312
+¿Qué gas respiramos para vivir?|Oxígeno|Helio|Neón
+¿En qué continente está Egipto?|África|Asia|Europa
+¿Cuál es el animal terrestre más rápido?|Guepardo|León|Caballo
+¿Cuántos jugadores tiene un equipo de fútbol?|Once|Diez|Doce
+¿Qué metal es líquido al ambiente?|Mercurio|Hierro|Plomo
+¿Quién pintó la Mona Lisa?|Da Vinci|Picasso|Van Gogh
+¿Cuál es el río más largo de América?|Amazonas|Misisipi|Orinoco
+¿Cuántos minutos tiene un día?|1440|1200|2400
+¿Qué planeta es el planeta rojo?|Marte|Venus|Mercurio
+¿Dónde está Machu Picchu?|Perú|México|Bolivia
+¿Cuál es el mamífero más grande?|Ballena azul|Elefante|Jirafa
+¿En qué año llegó el hombre a la Luna?|1969|1959|1979
+¿Qué idioma se habla en Brasil?|Portugués|Español|Francés
+¿Cuántas patas tiene una araña?|Ocho|Seis|Diez
+¿Cuál es la capital de Francia?|París|Lyon|Roma
+¿De qué país es el sushi?|Japón|China|Corea
+¿Cuál es el desierto cálido más grande?|Sahara|Atacama|Gobi
+¿Qué órgano bombea la sangre?|Corazón|Pulmón|Hígado
+¿Cuántas teclas tiene un piano?|88|76|102
+¿Qué se celebra el 25 de diciembre?|Navidad|Año Nuevo|Pascua
+¿Cuál es el metal de símbolo Au?|Oro|Plata|Cobre
+¿Cuántos corazones tiene un pulpo?|Tres|Uno|Dos
+¿Quién formuló la relatividad?|Einstein|Newton|Galileo
+¿Cuál es el país más grande del mundo?|Rusia|Canadá|China
+¿Qué ave no puede volar?|Pingüino|Cóndor|Gaviota
+¿Cuántos continentes baña el Atlántico Sur?|Dos y Antártida|Uno|Cinco
+¿Cuánto es 7 por 8?|56|54|64
+¿Qué estrella está más cerca de la Tierra?|El Sol|Sirio|Polaris
+¿Cuál es la capital de Argentina?|Buenos Aires|Córdoba|Rosario
+¿De qué está hecho el vidrio?|Arena|Carbón|Sal
+¿Cuántos anillos hay en la bandera olímpica?|Cinco|Seis|Cuatro
+¿Qué fruta da el vino?|Uva|Manzana|Pera
+¿Qué instrumento tiene seis cuerdas?|Guitarra|Violín|Flauta
+¿Cuál es el lago navegable más alto?|Titicaca|Victoria|Baikal
+¿Qué vitamina da el sol?|D|C|A
+¿Cuántos colores se cuentan en el arcoíris?|Siete|Cinco|Nueve
+¿Qué país tiene forma de bota?|Italia|Grecia|España
+¿Quién liberó Argentina, Chile y Perú?|San Martín|Miranda|Morelos
+¿A cuántos grados hierve el agua?|100|80|120
+¿Qué animal produce la miel?|Abeja|Hormiga|Avispa
+¿Cuál es el hueso más largo?|Fémur|Tibia|Húmero
+¿Qué moneda se usa en Japón?|Yen|Won|Yuan
+¿Cuántos años tiene un siglo?|Cien|Mil|Diez
+¿Qué ciudad tiene la Torre de Pisa?|Pisa|Roma|Milán`.split('\n').map(l=>l.split('|')).filter(q=>!q[0].includes('baña'));
+Juego({id:'trivia',nombre:'Trivia',tono:'#0a7a8a',tono2:'#06404e',
+ ayuda:['Diez preguntas de cultura general. Elige con arriba y abajo y confirma con {5}.','Responder rápido da más puntos y una racha los multiplica.'],
+ portada(t){degr(0,0,C.W,C.H,'#0a7a8a','#06404e');for(let i=0;i<C.W/12+1;i++){const y=((t*.6+i*29)%(C.H+16))-8;texto('?',i*12+Math.sin(t*.05+i)*3,C.H-y,['#5ad0dc','#ffd21f','#ff8a9a'][i%3],1)}},
+ robot(g){if(g.f==='lee'&&g.q===g.tm-70)g.i=C.ent(3);if(g.f==='lee'&&g.q===g.tm-95){if(Math.random()<.8)g.i=g.r.indexOf(g.p[1]);g.tecla('5')}},
+ inicio(op){const l=C.mezcla([...Q]).slice(0,10),g={fija:true,n:-1,pts:0,ra:0,bien:0,i:0,f:'',tm:540,
+  sig(){if(++this.n>9)return C.fin({titulo:this.bien>7?'¡Muy bien!':'¡Terminaste!',puntos:this.pts,gano:this.bien>4?true:null});this.p=l[this.n];this.r=C.mezcla(this.p.slice(1));this.ln=C.parte(this.p[0],90);this.i=0;this.f='lee';this.q=this.tm},
+  tecla(k){if(this.f!=='lee')return;if(k==='up'||k==='down'){this.i=(this.i+(k==='up'?2:1))%3;C.son('pip')}else if(k==='5')this.resp(this.r[this.i]===this.p[1])},
+  resp(ok){this.ok=ok;this.f='res';if(ok){this.ra++;this.bien++;this.pts+=Math.round((50+this.q/this.tm*50)*Math.min(3,1+(this.ra-1)*.25));C.son('moneda')}else{this.ra=0;C.son('mal')}this.q=ok?26:52},
+  toca(x,y){const i=Math.floor((y-35)/11);if(i>=0&&i<3){this.i=i;this.tecla('5')}},
+  paso(){if(--this.q>0)return;if(this.f==='lee'){this.i=-1;this.resp(false)}else this.sig()},
+  pinta(){if(!this.p)return;this.ln.forEach((s,k)=>centro(s,(this.ln.length>2?11:this.ln.length>1?14:18)+k*8,'#ffffff'));this.r.forEach((s,k)=>{const y=35+k*11,b=this.f==='res',ok=b&&s===this.p[1],c=ok?'#2ab862':k===this.i?(b?'#e0304a':'#ffd21f'):'#e4f2f4';caja(6,y+1,84,10,'#04303a');caja(6,y,84,10,c);centro(s,y+2,ok||(b&&k===this.i)?'#ffffff':'#0a3a44',ok||k===this.i?1:0)});C.marcador((this.n+1)+' de 10',String(this.pts),this.ra>1?'Racha '+this.ra:'');const w=Math.round(96*this.q/this.tm);if(this.f==='lee')caja(0,9,w,1,this.q<150?'#ff5a6a':'#ffd21f')}};g.sig();return g}});
+}
+</script>
+</body>
+</html>

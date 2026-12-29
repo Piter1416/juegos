@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Minigolf</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Minigolf" data-botones="5:Golpear"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como el golf de los Serie 40: nueve hoyos, elegir dirección y fuerza, y embocar en pocos golpes. */
+const T=8,HO=[["            ","  ########  ","  #......#  ","  #.@..H.#  ","  #......#  ","  ########  ","            "],["############","#......#...#","#.@....#.H.#","#......#...#","#..........#","#..........#","############"],["############","#...##.....#","#.@.##..H..#","#...##.....#","#..........#","#....ss....#","############"],["############","#..........#","#.@..ww..H.#","#....ww....#","#....ww....#","#..........#","############"],["############","#.@.#...#..#","#...#...#..#","#...#.#.#H.#","#...#.#.#..#","#.....#....#","############"],["############","#....>>....#","#.@..>>..H.#","#....>>....#","#..######..#","#....ss....#","############"],["############","#.@.....ww.#","#######.ww.#","#H......ss.#","#..#########","#..........#","############"],["############","#...^^.....#","#...^^.##..#","#.@.^^.#H..#","#...^^.####","#..........#","############"],["############","#.@#...w...#","#..#.#.w.#.#","#..#.#...#.#","#..#.#ss.#.#","#....#...#H#","############"]].map(h=>h.map(r=>r.padEnd(12,'#')));
+const c0=(m,x,y)=>m[Math.floor(y/T)]?.[Math.floor(x/T)]||' ';
+const tiro=(m,b,h,n)=>{for(let k=0;k<n;k++){for(let z=0;z<4;z++){const v=Math.hypot(b.vx,b.vy);if(!v)break;for(const e of['x','y']){const o=b[e];b[e]+=b['v'+e]/4;if(c0(m,b.x+(e==='x'?Math.sign(b.vx)*1.5:0),b.y+(e==='y'?Math.sign(b.vy)*1.5:0))==='#'){b[e]=o;b['v'+e]*=-.82;b.ev=1}}if(Math.hypot(b.x-h.x,b.y-h.y)<2.6&&v<2.7){b.x=h.x;b.y=h.y;b.vx=b.vy=0;b.en=1;return 1}}const c=c0(m,b.x,b.y),f=c==='s'?.84:.966;b.vx*=f;b.vy*=f;if(c==='>')b.vx+=.07;if(c==='^')b.vy-=.07;if(c==='w'&&Math.hypot(b.vx,b.vy)<9){b.ag=1;b.vx=b.vy=0;return 1}if(Math.hypot(b.vx,b.vy)<.07&&!'>^'.includes(c)){b.vx=b.vy=0;return 1}}return 0};
+const dis=(m,h)=>{const D=new Map(),q=[[Math.floor(h.x/T),Math.floor(h.y/T)]];D.set(q[0]+'',0);while(q.length){const[x,y]=q.shift(),d=D.get(x+','+y);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=(x+a)+','+(y+b),c=m[y+b]?.[x+a];if(!c||'# '.includes(c)||D.has(k))continue;D.set(k,d+(c==='w'?6:c==='s'?1.6:1));q.push([x+a,y+b])}}return D};
+const mejorT=(m,b,h,na=40,np=6)=>{const D=dis(m,h);let r=null;for(let i=0;i<na;i++)for(let p=1;p<=np;p++){const a=i/na*6.283+Math.random()*.1,f=p/np,q={x:b.x,y:b.y,vx:Math.cos(a)*f*4.6,vy:Math.sin(a)*f*4.6};tiro(m,q,h,260);const v=q.en?-5:q.ag?60:(D.get(Math.floor(q.x/T)+','+Math.floor(q.y/T))??40)+Math.hypot(q.x-h.x,q.y-h.y)*.03+(c0(m,q.x,q.y)==='s'?1:0);if(!r||v<r.v)r={v,a,f}}return r};
+const PAR=[2,3,3,3,4,3,4,4,4];
+Juego({id:'golf',nombre:'Minigolf',tono:'#2a7a4a',tono2:'#0e3a22',
+ ayuda:['Apunta con izquierda y derecha y pulsa {5}. La fuerza sube y baja: vuelve a pulsar {5} para golpear.','La arena frena, el agua cuesta un golpe y las flechas empujan.','Son nueve hoyos. Menos golpes es mejor.'],
+ portada(t){degr(0,0,C.W,C.H,'#8ad0ff','#e8f8ff');const y=C.H-22;for(let x=0;x<C.W;x++){const h=Math.round(Math.sin(x*.05)*4);caja(x,y+h,1,30,'#3aa05a');caja(x,y+h,1,2,'#7ae08a')}const x=C.W*.72,h=Math.round(Math.sin(x*.05)*4);caja(x,y+h-24,1,24,'#ffffff');for(let i=0;i<8;i++)caja(x+1,y+h-24+i,8-i+Math.sin(t*.2+i)*1,1,'#e0304a');const q=Math.min(1,(t%80)/60),X=C.W*.15+(x-C.W*.15)*q;disco(X,y+Math.round(Math.sin(X*.05)*4)-2-Math.abs(Math.sin(q*9))*(1-q)*16,1,'#ffffff')},
+ robot(g){if(g.f==='mira'){if(g.t%20)return;g.pl=mejorT(g.m,g.b,g.h,26,5);g.an=g.pl.a;g.tecla('5')}else if(g.f==='pot'&&Math.abs(g.po-g.pl.f)<.05)g.tecla('5')},
+ inicio(op){const g={fija:true,n:-1,tot:0,gol:0,t:0,f:'',q:0,po:0,an:0,men:'',tar:[],
+  sig(){this.n++;const m=HO[this.n].map(r=>r);let y=m.findIndex(r=>r.includes('@')),x=m[y].indexOf('@');this.b={x:x*T+4,y:y*T+4,vx:0,vy:0};y=m.findIndex(r=>r.includes('H'));x=m[y].indexOf('H');this.h={x:x*T+4,y:y*T+4};this.m=m.map(r=>r.replace(/[@H]/g,'.'));this.gol=0;this.f='mira';this.an=0},
+  tecla(k){if(k!=='5')return;if(this.f==='mira'){this.f='pot';this.q=0;C.son('toc')}else if(this.f==='pot'){this.ant=[this.b.x,this.b.y];this.b.vx=Math.cos(this.an)*this.po*4.6;this.b.vy=Math.sin(this.an)*this.po*4.6;this.b.ag=0;this.gol++;this.f='rueda';C.son([[500,30],[300,20]])}},
+  toca(x,y){if(this.f==='mira'){const a=Math.atan2(y-12-this.b.y,x-this.b.x);if(Math.abs(a-this.an)<.12)this.tecla('5');else this.an=a}else this.tecla('5')},
+  paso(){this.t++;this.q++;if(this.f==='mira'){const[a,b]=C.mando(),v=a||b;this.man=v?(this.man||0)+1:0;this.an+=v*(this.man>12?.075:.025)}else if(this.f==='pot')this.po=.04+Math.abs(Math.sin(this.q*.045))*.96;
+   else if(this.f==='rueda'){this.b.ev=0;const r=tiro(this.m,this.b,this.h,1);if(this.b.ev)C.son([[260,20]]);if(r){if(this.b.en){this.f='men';this.q=0;const d=this.gol-PAR[this.n];this.men=this.gol===1?'¡Hoyo en uno!':d<0?'¡Bajo par!':d===0?'Par':'+'+d;C.son(d<=0?'gana':'moneda');this.tot+=this.gol;this.tar.push(this.gol)}else if(this.b.ag){this.gol++;this.b.x=this.ant[0];this.b.y=this.ant[1];this.b.ag=0;this.f='mira';C.son('mal')}else if(this.gol>=9){this.men='Máximo 9';this.tot+=9;this.tar.push(9);this.f='men';this.q=0}else this.f='mira'}}
+   else if(this.f==='men'&&this.q>40){if(this.n>7){const p=PAR.reduce((a,b)=>a+b,0),d=this.tot-p;return C.fin({titulo:'¡Nueve hoyos!',gano:d<=0?true:null,puntos:Math.max(10,(70-this.tot)*10),detalle:this.tot+' golpes ('+(d>0?'+':'')+d+')'})}this.sig()}},
+  pinta(){const Y=11;this.m.forEach((r,y)=>[...r].forEach((c,x)=>{const X=x*T,Z=Y+y*T;if(c===' ')return;if(c==='#'){caja(X,Z,T,T,'#7a4a24');caja(X,Z,T,2,'#b87a44');caja(X,Z+T-1,T,1,'#4a2a10');return}caja(X,Z,T,T,(x+y)&1?'#58c06c':'#50b464');if(c==='s'){caja(X,Z,T,T,'#f0d48a');px(X+2,Z+3,'#c8a860');px(X+5,Z+6,'#c8a860')}if(c==='w'){caja(X,Z,T,T,'#2a86d8');caja(X+((this.t>>3)+y*3)%6,Z+3,3,1,'#bfe4ff')}if(c==='>'){const o=(this.t>>2)%4;linea(X+1+o,Z+2,X+3+o,Z+4,'#c0f4c8');linea(X+3+o,Z+4,X+1+o,Z+6,'#c0f4c8')}if(c==='^'){const o=(this.t>>2)%4;linea(X+2,Z+6-o,X+4,Z+4-o,'#c0f4c8');linea(X+4,Z+4-o,X+6,Z+6-o,'#c0f4c8')}}));
+   disco(this.h.x,Y+this.h.y,2,'#10301c');if(Math.hypot(this.b.x-this.h.x,this.b.y-this.h.y)>9||this.f==='mira'){caja(this.h.x,Y+this.h.y-9,1,9,'#ffffff');caja(this.h.x+1,Y+this.h.y-9,4,3,'#e0304a')}
+   if(this.f==='mira'||this.f==='pot')for(let i=1;i<(this.f==='pot'?2+this.po*9:7);i++)px(this.b.x+Math.cos(this.an)*(i*3+1),Y+this.b.y+Math.sin(this.an)*(i*3+1),i&1?'#ffffff':'#e0304a');if(!this.b.en||this.q<8){vela(Math.round(this.b.x)-1,Math.round(Y+this.b.y)+1,3,1,'#000000',.3);caja(Math.round(this.b.x)-1,Math.round(Y+this.b.y)-2,3,3,'#ffffff');px(Math.round(this.b.x)+1,Math.round(Y+this.b.y),'#c8d4dc')}
+   if(this.f==='pot'){caja(28,61,40,5,'#10301c');caja(28,61,40*this.po,5,this.po>.75?'#ff4f6a':this.po>.4?'#ffc83a':'#5ae07a')}if(this.f==='men'){const w=ancho(this.men,1);sombra(this.men,48-(w>>1),32,'#ffffff',1)}C.marcador('Hoyo '+(this.n+1),'Golpes '+this.gol,'')}};g.sig();return g}});
+}
+</script>
+</body>
+</html>

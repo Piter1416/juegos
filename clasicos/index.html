@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Clásicos</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="juegos.js"></script>
+<script>
+/* Una sola página para todos los clásicos. Qué juego abrir llega por ?j=pong,
+   o por el nombre del marco ("portal:pong", "demo:pong") cuando la abre la portada. */
+const FICHA=(()=>{const id=new URLSearchParams(location.search).get('j')||(parent!==window&&window.name.split(':')[1])||'';return CLASICOS.find(j=>j.id===id)||CLASICOS[0]})();
+document.title=FICHA.nombre;window.CONSOLA={nombre:FICHA.nombre,botones:FICHA.conf.botones||BOTONES[FICHA.motor]};
+</script>
+<script src="../comun/consola.js"></script>
+<script src="../comun/juego.js"></script>
+<script src="motores/base.js"></script>
+<script>
+/* El motor de la familia; las aventuras con guion cargan antes su historia */
+{const trae=(r,f)=>{const s=document.createElement('script');s.src=r;s.onload=f;document.body.append(s)},
+ abre=()=>trae('motores/'+FICHA.motor+'.js',()=>MOTORES[FICHA.motor](FICHA,FICHA.conf));
+ FICHA.motor==='historia'&&!FICHA.conf.modo?trae('historias/'+FICHA.id+'.js',abre):abre()}
+</script>
+</body>
+</html>

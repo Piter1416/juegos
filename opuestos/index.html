@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Opuestos</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Opuestos" data-botones="5:Poner"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Opposite: encerrar fichas del rival para volverlas de tu color. */
+const DD=[-9,-8,-7,-1,1,7,8,9],VAL=[99,-20,10,5,5,10,-20,99,-20,-35,-2,-2,-2,-2,-35,-20,10,-2,3,2,2,3,-2,10,5,-2,2,1,1,2,-2,5];
+const val=i=>{const f=i>>3;return VAL[(f>3?7-f:f)*8+i%8]};
+const vol=(b,i,j)=>{if(b[i])return[];const r=[];for(const d of DD){const l=[];let p=i;for(;;){const c=p%8;p+=d;if(p<0||p>63||Math.abs(p%8-c)>1)break;if(b[p]===-j)l.push(p);else{if(b[p]===j)r.push(...l);break}}}return r};
+const jugs=(b,j)=>{const r=[];for(let i=0;i<64;i++){const v=vol(b,i,j);if(v.length)r.push([i,v])}return r};
+const pon=(b,i,v,j)=>{const c=[...b];c[i]=j;v.forEach(k=>c[k]=j);return c};
+const mide=(b,j)=>{let s=0,n=0;for(let i=0;i<64;i++){s+=b[i]*val(i);n+=b[i]?1:0}if(n>54)s=b.reduce((a,x)=>a+x,0)*12;return s*j+(jugs(b,j).length-jugs(b,-j).length)*3};
+const nm=(b,j,p,a,z)=>{const l=jugs(b,j);if(!p||!l.length&&!jugs(b,-j).length)return mide(b,j);if(!l.length)return -nm(b,-j,p-1,-z,-a);for(const[i,v]of l){a=Math.max(a,-nm(pon(b,i,v,j),-j,p-1,-z,-a));if(a>=z)break}return a};
+const elige=(b,j,n)=>{const l=C.mezcla(jugs(b,j));if(!n)return l[0];let m=l[0],s=-1e9;for(const x of l){const v=n===1?x[1].length+val(x[0])*.4:-nm(pon(b,x[0],x[1],j),-j,n-1,-1e9,1e9);if(v>s)s=v,m=x}return m};
+Juego({id:'opuestos',nombre:'Opuestos',tono:'#0f5a3a',tono2:'#06301e',niveles:['Fácil','Normal','Difícil'],nivel:1,
+ ayuda:['Pon una ficha que encierre a las del rival entre dos tuyas: se vuelven de tu color.','Los puntos marcan dónde puedes jugar. {5} pone la ficha. Gana quien tenga más al final.'],
+ portada(t){degr(0,0,C.W,C.H,'#0f5a3a','#06301e');C.centrar(true);for(let i=0;i<21;i++){const x=12+i%7*12,y=26+(i/7|0)*13,a=Math.sin(t*.07-i*.5);fi(x,y,a>0?1:-1,Math.abs(a),5)}C.centrar(false)},
+ robot(g,t){if(g.tu===1&&!g.ani&&t%14===0){const m=elige(g.b,1,1);if(m){g.cx=m[0]%8;g.cy=m[0]>>3;g.tecla('5')}}},
+ inicio(op){const b=Array(64).fill(0);b[27]=b[36]=-1;b[28]=b[35]=1;return{fija:true,tranquilo:true,b,tu:1,cx:2,cy:3,ani:0,an:[],esp:0,men:'',t:0,
+  juega(i,v){this.b=pon(this.b,i,v,this.tu);this.an=v;this.ult=i;this.ani=10;C.son(this.tu>0?'pop':'toc');this.tu*=-1},
+  tecla(k){if(C.nav(this,k,8,8))return;if(k==='5'&&this.tu===1&&!this.ani){const i=this.cy*8+this.cx,v=vol(this.b,i,1);v.length?this.juega(i,v):C.son('mal')}},
+  toca(x,y){const c=Math.floor((x-1)/7),f=Math.floor((y-11)/7);if(c>=0&&c<8&&f>=0&&f<8){this.cx=c;this.cy=f;this.tecla('5')}},
+  paso(){this.t++;if(this.men&&this.t>this.mt)this.men='';if(this.ani){if(!--this.ani){this.an=[];const a=jugs(this.b,this.tu).length;if(!a){if(!jugs(this.b,-this.tu).length){const y=this.b.filter(x=>x>0).length,r=this.b.filter(x=>x<0).length;return C.fin({titulo:y>r?'¡Ganaste!':y<r?'Perdiste':'Empate',gano:y===r?null:y>r,detalle:y+' a '+r,puntos:y})}this.men='Pasa';this.mt=this.t+40;this.tu*=-1}this.esp=14}return}
+   if(this.tu===-1&&--this.esp<=0){const m=elige(this.b,-1,[0,1,3][op.nivel]);this.juega(...m)}},
+  pinta(){caja(0,10,58,58,'#06301e');for(let i=0;i<64;i++){const x=1+i%8*7,y=11+(i>>3)*7;caja(x,y,7,7,(i+(i>>3))&1?'#1f8a58':'#249862');const v=this.b[i];if(v){const q=this.an.includes(i)?this.ani/10:0;fi(x+3,y+3,q>.5?-v:v,q?Math.abs(q*2-1):1,2)}}
+   if(this.tu===1&&!this.ani){for(const[i]of jugs(this.b,1))px(1+i%8*7+3,11+(i>>3)*7+3,'#c0ffd8');C.cursor(1+this.cx*7,11+this.cy*7,7,7,'#ffe27a')}
+   const y=this.b.filter(x=>x>0).length,r=this.b.filter(x=>x<0).length;fi(66,22,1,1,4);texto(y,74,19,'#ffffff',1);fi(66,38,-1,1,4);texto(r,74,35,'#ffffff',1);caja(62,46,30,3,'#15181f');caja(62,46,30*y/(y+r),3,'#ffffff');texto(this.men||(this.tu===1?'Tú':'Piensa'),62,54,'#bff0d0');C.marcador('Opuestos',['Fácil','Normal','Difícil'][op.nivel])}}}});
+function fi(x,y,c,e,r){const h=Math.max(1,Math.round(r*e));for(let j=-h;j<=h;j++){const w=Math.round(Math.sqrt(Math.max(0,1-(j/(h+.4))**2))*(r+.3));caja(x-w,y+j,w*2+1,1,c>0?(j===-h?'#ffffff':'#eef4f0'):(j===-h?'#4a5060':'#15181f'))}}
+}
+</script>
+</body>
+</html>

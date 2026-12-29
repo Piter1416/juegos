@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El canal</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="El canal" data-botones="1:Izq.,3:Der.,5:Girar"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Canal Control: girar los tramos para llevar el agua hasta el campo antes de que se abra la compuerta. */
+const CO=8,FI=5,S=11,D=[[0,-1],[1,0],[0,1],[-1,0]];
+Juego({id:'canal',nombre:'El canal',tono:'#7a9a3a',tono2:'#3a5a1a',niveles:['Fácil','Normal','Difícil'],nivel:1,
+ ayuda:['El agua entra por la izquierda y tiene que llegar al campo de la derecha.','Gira cada tramo con {5}. Cuando se acaba el tiempo se abre la compuerta y el agua corre.'],
+ portada(t){degr(0,0,C.W,C.H,'#8ab04a','#4a7a24');const y=40;caja(0,y,C.W,9,'#6a4a2a');caja(0,y+2,C.W,5,'#2a9ae8');for(let x=0;x<C.W+8;x+=8)caja((x+t)%(C.W+8)-4,y+3+(x>>3)%3,4,1,'#bfeaff')},
+ robot(g,t){if(g.f!=='pone'||t%5)return;for(let i=0;i<CO*FI;i++)if(g.cam.includes(i)&&g.p[i]!==g.sol[i]){g.cx=i%CO;g.cy=i/CO|0;return g.tecla('5')}g.abre()},
+ inicio(op){const g={fija:true,niv:0,pts:0,t:0,cx:0,cy:2,p:[],f:'pone',
+  nuevo(){this.niv++;const y0=C.ent(FI),y1=C.ent(FI),vi=new Set(),cam=[];let lista=null;const anda=(x,y)=>{const i=y*CO+x;if(lista||vi.has(i))return;vi.add(i);cam.push([x,y]);if(x===CO-1&&y===y1){lista=[...cam]}else for(const d of C.mezcla([0,1,1,2,3])){const p=x+D[d][0],q=y+D[d][1];if(p>=0&&q>=0&&p<CO&&q<FI)anda(p,q)}cam.pop()};anda(0,y0);
+   this.y0=y0;this.y1=y1;this.cam=lista.map(([x,y])=>y*CO+x);const F=[5,10,3,7];this.p=[...Array(CO*FI)].map(_=>Math.random()<.45?[5,10][C.ent(2)]:[3,6,12,9][C.ent(4)]);if(op.nivel<2)this.p=this.p.map(v=>Math.random()<.3?0:v);
+   lista.forEach(([x,y],k)=>{let m=0;const a=lista[k-1]||[-1,y],b=lista[k+1]||[CO,y];D.forEach((d,j)=>{if((x+d[0]===a[0]&&y+d[1]===a[1])||(x+d[0]===b[0]&&y+d[1]===b[1]))m|=1<<j});this.p[y*CO+x]=m});this.sol=[...this.p];
+   this.p=this.p.map(v=>{for(let k=C.ent(4);k;k--)v=this.gi(v);return v});this.f='pone';this.lle=[];this.ti=this.tm=Math.max(13,[60,45,32][op.nivel]-this.niv*2)*30;this.cx=0;this.cy=y0;this.an=null},
+  gi(v){return((v<<1)|(v>>3))&15},
+  tecla(k){if(C.nav(this,k,CO,FI)||this.f!=='pone')return;const i=this.cy*CO+this.cx;if(k==='5'||k==='3'){this.p[i]=this.gi(this.p[i]);C.son('toc')}else if(k==='1'){for(let j=0;j<3;j++)this.p[i]=this.gi(this.p[i]);C.son('toc')}if(this.listo())this.abre()},
+  toca(x,y){const a=Math.floor((x-4)/S),b=Math.floor((y-12)/S);if(a>=0&&b>=0&&a<CO&&b<FI){this.cx=a;this.cy=b;this.tecla('5')}},
+  corre(){const r=[];let x=0,y=this.y0,e=3;for(let n=0;n<60;n++){if(x===CO&&y===this.y1)return[r,true];if(x<0||y<0||x>=CO||y>=FI)return[r,false];const v=this.p[y*CO+x];if(!(v>>e&1))return[r,false];r.push(y*CO+x);const s=[0,1,2,3].find(d=>d!==e&&v>>d&1);x+=D[s][0];y+=D[s][1];e=(s+2)%4}return[r,false]},
+  listo(){return this.corre()[1]},
+  abre(){this.f='agua';const[r,ok]=this.corre();this.r=r;this.ok=ok;this.q=0;C.son([[300,60],[400,60],[520,120]])},
+  paso(){this.t++;if(this.f==='pone'){if(--this.ti<=0)this.abre();else if(this.ti<150&&this.ti%30===0)C.son('pip');return}this.q+=.34;if(this.q>=this.r.length+(this.ok?6:5)){if(this.ok){this.pts+=this.r.length*10+Math.round(this.ti/30)*5;C.son('gana');this.nuevo()}else C.fin({titulo:'¡Se perdió!',puntos:this.pts,gano:false,detalle:'Campos: '+(this.niv-1)})}},
+  pinta(){caja(3,11,CO*S+2,FI*S+2,'#4a6a24');for(let i=0;i<CO*FI;i++){const x=4+i%CO*S,y=12+(i/CO|0)*S,v=this.p[i],k=this.f==='agua'?this.r.indexOf(i):-1,ag=k>=0&&k<this.q;caja(x,y,S,S,(i+(i/CO|0))&1?'#8ab84a':'#94c254');if(!v)continue;const T=(w,c)=>{const a=(S-w)/2,b=(S+w)/2;caja(x+a,y+a,w,w,c);if(v&1)caja(x+a,y,w,a,c);if(v&2)caja(x+b,y+a,S-b,w,c);if(v&4)caja(x+a,y+b,w,S-b,c);if(v&8)caja(x,y+a,a,w,c)};T(7,'#6a4a2a');T(5,ag?'#2a9ae8':'#a88858');if(ag&&(this.t+i*3)%12<6)caja(x+4,y+4,2,1,'#d8f4ff')}
+   const a=12+this.y0*S,b=12+this.y1*S;caja(0,a+2,4,7,'#6a4a2a');caja(0,a+3,4,5,'#2a9ae8');caja(92,b+1,4,9,'#e8c03a');for(let i=0;i<3;i++)caja(92+i%2*2,b+2+i*3,1,2,'#3a8a2a');
+   if(this.f==='pone')C.cursor(4+this.cx*S,12+this.cy*S,S,S,'#ffffff');C.marcador(String(this.pts),'Campo '+this.niv);const w=22,k=Math.round(w*this.ti/this.tm);caja(29,3,w,4,'#3a4560');caja(29,3,k,4,this.ti<200?'#ff5a6a':'#2ab0ff')}};g.nuevo();return g}});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La torre</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="La torre" data-botones="5:Soltar"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como City Bloxx: una grúa columpia los pisos y hay que soltarlos justo encima. */
+const PI=['#e8584a','#f0a030','#48b070','#3a8ad8','#a060d0'],BW=18,BH=11;
+Juego({id:'torre',nombre:'La torre',tono:'#4a90d8',niveles:['Fácil','Normal','Difícil'],nivel:1,
+ ayuda:['La grúa columpia un piso. Suéltalo con {5} justo encima del anterior.','Si cae centrado da más puntos, y varios seguidos hacen racha.','Con tres pisos perdidos se acaba la obra.'],
+ portada(t){ciudad(t*.3);const x=C.W>>1;for(let i=0;i<4;i++)piso(x-9+Math.sin(i+t*.03)*2,C.H-17-i*BH,i);},
+ robot(g){if(g.f==='gira'){const u=g.p[g.p.length-1],s=Math.sin(g.a+g.w*4);if(Math.abs(g.gx()-u.x)<1.6+Math.random()*2.2)C.toque('5')}},
+ inicio(op){return{p:[{x:C.W/2,c:0}],vid:3,pts:0,a:0,w:.05+op.nivel*.012,f:'gira',cam:0,rac:0,b:null,t:0,men:'',mt:0,bal:0,
+  gx(){return C.W/2+Math.sin(this.a)*(26+Math.min(14,this.p.length*.5))},
+  tecla(k){if(k==='5'&&this.f==='gira'){this.f='cae';this.b={x:this.gx(),y:this.alto()+18,vy:0,vx:Math.cos(this.a)*this.w*8,r:0};C.son('toc')}},toca(){this.tecla('5')},
+  alto(){return -(this.p.length*BH)-34},
+  paso(){this.t++;if(this.mt)this.mt--;this.a+=this.w+Math.min(.05,this.p.length*.0012);this.bal=Math.sin(this.t*.05)*Math.min(3,Math.max(0,this.p.length-6)*.15);
+   const o=Math.max(0,this.p.length*BH-(C.H-52));this.cam+=(o-this.cam)*.1;
+   if(this.f!=='cae')return;const b=this.b,u=this.p[this.p.length-1];b.vy+=.22;b.y+=b.vy;const top=-this.p.length*BH-BH;
+   if(!b.mal&&b.y>=top){const d=b.x-u.x-this.bal;if(Math.abs(d)<BW*.62){const per=Math.abs(d)<2;if(per){b.x=u.x;this.rac++;C.son('moneda')}else{b.x-=this.bal;this.rac=0;C.son('toc')}this.pts+=per?20+this.rac*10:10;this.men=per?(this.rac>1?'Racha x'+this.rac:'¡Perfecto!'):'';this.mt=30;this.p.push({x:b.x,c:this.p.length});this.f='gira';this.b=null}else{b.mal=1;b.vx=Math.sign(d)*1.2}}
+   if(b.mal)b.x+=b.vx;if(b.y>10&&this.f==='cae'){this.vid--;this.rac=0;C.son('pum');this.f='gira';if(this.vid<=0)C.fin({titulo:'Fin de la obra',puntos:this.pts,detalle:'Pisos: '+this.p.length,gano:null})}},
+  pinta(){ciudad(this.cam);const Y=y=>Math.round(C.H-8+y+this.cam);if(Y(0)<C.H+20){caja(0,Y(0),C.W,40,'#5a6478');caja(0,Y(0),C.W,2,'#7c88a0')}
+   this.p.forEach((p,i)=>{const y=Y(-(i+1)*BH);if(y<C.H+4)piso(p.x-9+this.bal*(i/this.p.length),y,p.c)});
+   const gy=Y(this.alto()),x=this.gx();caja(0,gy-6,C.W,2,'#ffb020');for(let i=0;i<C.W;i+=6)px(i,gy-5,'#a06a10');caja(C.W/2-3,gy-5,7,3,'#23283f');linea(C.W/2,gy-2,this.f==='gira'?x:C.W/2+Math.sin(this.a)*20,gy+17,'#23283f');if(this.f==='gira')piso(x-9,gy+18,this.p.length);
+   if(this.b)piso(this.b.x-9,Y(this.b.y),this.p.length);
+   C.marcador('Piso '+this.p.length,String(this.pts));for(let i=0;i<this.vid;i++)caja((C.W>>1)-7+i*5,3,3,4,'#ffd21f');if(this.mt&&this.men)sombra(this.men,(C.W-ancho(this.men,1))>>1,C.H-30,'#ffffff',1)}}}});
+function piso(x,y,i){x=Math.round(x);y=Math.round(y);caja(x,y,BW,BH,'#23283f');caja(x,y,BW-1,BH-1,PI[i%5]);caja(x,y,BW-1,2,'#ffffff');for(let k=0;k<3;k++){caja(x+2+k*5,y+4,3,4,i%3===k?'#fff2a0':'#bfe6ff')}}
+function ciudad(a){degr(0,0,C.W,C.H,a>260?'#141a48':a>120?'#2a5ab8':'#58a8f0',a>260?'#3a4a98':a>120?'#8ac4f4':'#d8f0ff');if(a>200)for(let i=0;i<40;i++)px(i*37%C.W,(i*23+a*.1)%C.H,'#ffffff');for(let i=0;i<4;i++){const y=((i*29+a*.5)%(C.H+20))-10,x=i*41%C.W-6;caja(x,y+2,18,3,'#ffffff');caja(x+4,y,9,3,'#ffffff')}
+ const b=C.H+a*.35;for(let i=0;i<C.W/9+1;i++){const h=12+(i*31%5)*5;caja(i*10,b-h,9,h,'#8fb4d8');for(let k=0;k<h/5;k++)caja(i*10+2+(k%2)*3,b-h+2+k*4,2,2,'#c8e0f4')}}
+}
+</script>
+</body>
+</html>

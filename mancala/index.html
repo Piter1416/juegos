@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mancala</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Mancala" data-botones="5:Sembrar"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Bantumi: sembrar semillas por los hoyos. Kalah de seis hoyos, contra el teléfono. */
+const siembra=(b,i)=>{b=[...b];const j=i<7?0:1,ca=j?13:6,ot=j?6:13;let n=b[i],p=i;b[i]=0;while(n){p=(p+1)%14;if(p===ot)continue;b[p]++;n--}let cap=0;if(p!==ca&&b[p]===1&&(p<6)===(j===0)&&p!==13&&p!==6&&b[12-p]){cap=b[12-p]+1;b[ca]+=cap;b[p]=b[12-p]=0}return[b,p===ca,cap,p]};
+const lado=(b,j)=>[0,1,2,3,4,5].map(k=>k+j*7).filter(k=>b[k]);
+const cierra=b=>{b=[...b];if(lado(b,0).length&&lado(b,1).length)return null;for(let k=0;k<6;k++){b[6]+=b[k];b[13]+=b[k+7];b[k]=b[k+7]=0}return b};
+const busca=(b,j,p,a,z)=>{const f=cierra(b);if(f)return(f[13]-f[6])*(j?1:-1)*3;if(!p)return(b[13]-b[6])*(j?1:-1);for(const k of lado(b,j)){const[c,x]=siembra(b,k),v=x?busca(c,j,p-1,a,z):-busca(c,1-j,p-1,-z,-a);if(v>a)a=v;if(a>=z)break}return a};
+const mejor=(b,j,p)=>{const l=C.mezcla(lado(b,j));if(!p)return l[0];let m=l[0],s=-1e9;for(const k of l){const[c,x]=siembra(b,k),v=x?busca(c,j,p-1,-1e9,1e9):-busca(c,1-j,p-1,-1e9,1e9);if(v>s)s=v,m=k}return m};
+const X=k=>k===6?88:k===13?7:k<6?19+k*11.6:19+(12-k)*11.6,Y=k=>k===6||k===13?39:k<6?52:26;
+const mad=()=>{degr(0,0,C.W,C.H,'#c47a3a','#8a4a1c');for(let y=2;y<C.H;y+=5)for(let x=0;x<C.W;x++)if((x*7+y*13)%31<19)vela(x,y+Math.round(Math.sin(x*.08+y)*1.2),1,1,'#6a3410',.25)};
+const sem=(x,y,n,r)=>{for(let i=0;i<Math.min(n,r>5?24:12);i++){const a=i*2.4,d=Math.sqrt(i)*(r>5?1.7:1.15);caja(x+Math.cos(a)*Math.min(d,r-2),y+Math.sin(a)*(r>5?d*1.9:Math.min(d,r-2)),2,2,['#ffe9b0','#f4b04a','#e87a3a','#c8e07a'][i%4])}};
+Juego({id:'mancala',nombre:'Mancala',tono:'#c47a3a',niveles:['Fácil','Normal','Difícil'],nivel:1,
+ ayuda:['Elige un hoyo de tu fila con izquierda y derecha y siembra con {5}: cae una semilla en cada hoyo siguiente.','Si la última cae en tu casa, juegas otra vez. Si cae en un hoyo tuyo vacío, te llevas las de enfrente.','Gana quien junte más semillas.'],
+ fondo:mad,portada(t){mad();C.centrar(true);for(let k=0;k<6;k++){disco(13+k*14,38,6,'#5a2a0c');sem(12+k*14,37,((t>>4)+k*2)%8,5)}C.centrar(false)},
+ robot(g,t){if(g.tu===0&&!g.cam.length&&t%16===0){const k=mejor(g.b,0,3);g.cx=k;g.tecla('5')}},
+ inicio(op){return{fija:true,tranquilo:true,b:[4,4,4,4,4,4,0,4,4,4,4,4,4,0],tu:0,cx:2,cam:[],q:0,esp:16,men:'Tu turno',t:0,
+  juega(k){const n=this.b[k],r=siembra(this.b,k);this.cam=[];let p=k;for(let i=0;i<n;i++){do p=(p+1)%14;while(p===(this.tu?6:13));this.cam.push(p)}this.b[k]=0;this.res=r;this.q=5;C.son('toc')},
+  tecla(k){if(this.tu||this.cam.length)return;if(k==='left'||k==='right'){let i=this.cx;do i=(i+(k==='left'?5:1))%6;while(!this.b[i]);this.cx=i;C.son('pip')}else if(k==='5'){this.b[this.cx]?this.juega(this.cx):C.son('mal')}},
+  toca(x,y){for(let k=0;k<6;k++)if(Math.abs(x-X(k))<6&&y>42){this.cx=k;this.tecla('5')}},
+  paso(){this.t++;if(this.cam.length){if(--this.q<=0){this.q=5;const p=this.cam.shift();this.b[p]++;C.son([[500+p*50,24]]);if(!this.cam.length){const[b,otra,cap]=this.res;this.b=b;if(cap){this.men='+'+cap;C.son('moneda')}const f=cierra(b);if(f){this.b=f;const a=f[6],z=f[13];return C.fin({titulo:a>z?'¡Ganaste!':a<z?'Perdiste':'Empate',gano:a===z?null:a>z,detalle:a+' a '+z,puntos:a})}if(!otra)this.tu=1-this.tu;if(!cap)this.men=otra?(this.tu?'Repite':'¡Otra vez!'):this.tu?'Piensa':'Tu turno';this.esp=26;if(!this.tu&&!this.b[this.cx])this.cx=lado(this.b,0)[0]}}return}
+   if(this.tu&&--this.esp<=0)this.juega(mejor(this.b,1,[0,3,6][op.nivel]))},
+  pinta(){for(const k of[6,13]){caja(X(k)-5,15,11,49,'#5a2a0c');caja(X(k)-6,17,13,45,'#5a2a0c');sem(X(k)-1,Y(k),this.b[k],7);const s=String(this.b[k]);sombra(s,X(k)-(ancho(s,1)>>1),k===6?53:18,'#ffffff',1)}
+   for(let k=0;k<13;k++)if(k!==6){const x=Math.round(X(k)),y=Y(k);disco(x,y,5,'#5a2a0c');disco(x,y+1,4,'#6e3812');sem(x-1,y-1,this.b[k],5);const s=String(this.b[k]);texto(s,x-(ancho(s)>>1),k<6?59:12,k<6?'#ffffff':'#ffd8a8')}
+   if(!this.tu&&!this.cam.length)C.cursor(Math.round(X(this.cx))-6,46,13,13,'#ffe27a');if(this.cam.length){const p=this.cam[0];caja(X(p)-1,Y(p)-3-this.q,2,2,'#ffffff')}
+   caja(24,35,48,9,'#6a3410');centro(this.men,36,'#ffe9c0');C.marcador('Tú '+this.b[6],this.b[13]+' Rival')}}}});
+}
+</script>
+</body>
+</html>

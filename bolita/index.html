@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La bolita que cae</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="La bolita que cae" data-botones="5:Saltar"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Rapid Roll: las plataformas suben, la bolita cae y arriba esperan las púas. */
+Juego({id:'bolita',nombre:'Bolita que cae',tono:'#3a8ad8',niveles:['Lento','Normal','Rápido'],nivel:1,
+ ayuda:['Rueda con {mover} a izquierda y derecha y déjate caer de plataforma en plataforma.','No toques las púas del techo ni las plataformas con púas, ni caigas al vacío.','Los corazones dan una vida. Todo va cada vez más rápido.'],
+ portada(t){aire(t);C.centrar(true);for(let i=0;i<4;i++){const y=((i*20-t*.5)%80+80)%80-6;caja([10,52,26,58][i],y,30,4,'#1d3f91');caja([10,52,26,58][i],y,30,1,'#7fa8f0')}pelota(48+Math.sin(t*.07)*22,38+Math.abs(Math.sin(t*.14))*-10,5,t*.1);C.centrar(false)},
+ robot(g){// prueba con la mente cada salida posible y toma la que cae en una plataforma sana
+  const b=g.b,v=g.vel(),ir=x=>C.pulsa(b.x<x-1.2?'right':b.x>x+1.2?'left':'');
+  const cae=(x,y,vy,tx,o)=>{for(let i=0;i<60;i++){const m=C.lim(tx-x,-1.5,1.5);x=C.lim(x+m,3,C.W-4);const y0=y;vy=Math.min(2.1,vy+.13);y+=vy+v;for(const p of g.pl)if(p!==o&&x>p.x-2&&x<p.x+p.w+2&&y0+3<=p.y+v+1.2&&y+3>=p.y)return p.pua?0:1;if(y>C.H+2)return 0}return 0};
+  const T=[];for(let x=4;x<C.W;x+=6)T.push(x);T.sort((p,q)=>Math.abs(p-b.x)-Math.abs(q-b.x));const o=g.sobre;
+  if(!o){const x=T.find(x=>cae(b.x,b.y,b.vy,x));return ir(x??b.x)}
+  const L=[o.x-3,o.x+o.w+3].filter(x=>x>3&&x<C.W-4).sort((p,q)=>Math.abs(p-b.x)-Math.abs(q-b.x));for(const l of L)if(T.some(x=>(l<o.x?x<l+1:x>l-1)&&cae(l,b.y,0,x,o)))return ir(l<o.x?l-3:l+3);
+  ir(b.y<26&&L.length?(L[0]<o.x?L[0]-3:L[0]+3):o.x+o.w/2)},
+ inicio(op){const an=30,g={b:{x:C.W/2,y:24,vy:0,g:0},pl:[],vid:3,pts:0,t:0,cor:null,esc:0,sobre:null,n:0,
+  vel(){return .29+op.nivel*.13+Math.min(.8,this.t/6000)},
+  nueva(y){const pua=this.n>4&&Math.random()<.2&&!this.ultpua;this.ultpua=pua;this.n++;const w=pua?20:an-(this.n>60?6:0),u=this.ub??C.W/2,x=C.lim(u+C.az(-46,46)-w/2,0,C.W-w),p={x,y,w,pua};if(!pua)this.ub=x+w/2;this.pl.push(p);if(!pua&&Math.random()<.05&&this.n>8)p.cor=1},
+  muere(){this.vid--;C.son('pum');if(this.vid<=0)return C.fin({titulo:'¡Se pinchó!',puntos:this.pts,gano:false});this.esc=45;const p=this.pl.filter(p=>!p.pua&&p.y>C.H*.4)[0]||this.pl[this.pl.length-1];p.pua=0;this.b={x:p.x+p.w/2,y:p.y-5,vy:0,g:0}},
+  paso(){this.t++;const b=this.b,v=this.vel();if(this.esc)this.esc--;if(this.t%6===0)this.pts+=1+op.nivel;
+   for(const p of this.pl)p.y-=v;this.pl=this.pl.filter(p=>p.y>6);const u=this.pl[this.pl.length-1];if(!u||u.y<C.H-15)this.nueva(C.H+3);
+   const m=C.mando()[0]*1.5;b.x=C.lim(b.x+m,3,C.W-4);b.g+=m*.3;const y0=b.y;this.sobre=null;b.vy=Math.min(2.1,b.vy+.13);b.y+=b.vy;
+   for(const p of this.pl)if(b.x>p.x-2&&b.x<p.x+p.w+2&&y0+3<=p.y+v+1.2&&b.y+3>=p.y){if(p.pua&&!this.esc)return this.muere();b.y=p.y-3;b.vy=0;this.sobre=p;if(p.cor){p.cor=0;this.vid=Math.min(6,this.vid+1);this.pts+=50;C.son('moneda')}}
+   if(b.y<17){if(!this.esc)return this.muere();if(this.sobre){this.sobre=null;b.y=C.H*.4}}if(b.y>C.H+5)this.muere()},
+  toca(x){},
+  pinta(){aire(this.t);for(const p of this.pl){if(p.pua){for(let x=0;x<p.w-3;x+=4){caja(p.x+x+1,p.y-2,1,1,'#ffffff');caja(p.x+x,p.y-1,3,1,'#dfe6f4')}caja(p.x,p.y,p.w,3,'#7a1a2c')}else{caja(p.x,p.y,p.w,4,'#1d3f91');caja(p.x,p.y,p.w,1,'#8fb4ff');if(p.cor)sprite(['r.r','rrr','.r.'],p.x+p.w/2-3,p.y-7,{r:'#e0203f'},false,2)}}
+   for(let x=0;x<C.W;x+=6){caja(x,10,6,2,'#23283f');caja(x+1,12,4,1,'#4a5170');caja(x+2,13,2,2,'#c8d0e4')}
+   if(!(this.esc&&this.t%6<3))pelota(this.b.x,this.b.y-1,3,this.b.g);C.marcador('',String(this.pts));for(let i=0;i<this.vid;i++)sprite(['r.r','rrr','.r.'],3+i*5,3,{r:'#ff5a6a'})}};
+  for(let y=34;y<C.H+4;y+=16)g.nueva(y);g.pl[0].x=C.W/2-15;return g}});
+function aire(t){degr(0,0,C.W,C.H,'#8fd0ff','#e4f6ff');for(let i=0;i<5;i++){const x=(i*41+t*.12*(1+i%2))%(C.W+30)-20,y=((i*23-t*.2)%(C.H+20)+C.H+20)%(C.H+20)-8;caja(x,y+2,18,4,'#ffffff');caja(x+4,y,9,3,'#ffffff')}}
+function pelota(x,y,r,a){disco(x,y,r,'#a01024');disco(x,y,r-1,'#e8304a');px(x+Math.cos(a)*(r-1),y+Math.sin(a)*(r-1),'#ffd0d6');px(x-Math.cos(a)*(r-1),y-Math.sin(a)*(r-1),'#7a0818');px(x-1,y-1,'#ffffff')}
+}
+</script>
+</body>
+</html>

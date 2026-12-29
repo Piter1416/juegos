@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Parejas</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="Parejas" data-botones="5:Voltear"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Pairs II: voltear cartas de dos en dos. Contra el reloj o contando intentos. */
+const D='..r.r..|.rrrrr.|rrrrrrr|rrrrrrr|.rrrrr.|..rrr..|...r... ...y...|..yyy..|yyyyyyy|.yyyyy.|..yyy..|.yy.yy.|yy...yy ..bbb..|.bwbbb.|bwbbbbb|bbbbbbb|bbbbbbb|.bbbbb.|..bbb.. ...g...|..ggg..|.ggggg.|..ggg..|.ggggg.|ggggggg|...n... ..ooo..|.ooooo.|oooookk|oooo...|oooookk|.ooooo.|..ooo.. c.....c|.c...c.|..ccc..|..ccc..|..ccc..|.c...c.|c.....c ...m...|..mmm..|.mmmmm.|mmmmmmm|.mmmmm.|..mmm..|...m... .kkkkk.|kkkkkkk|kwwkwwk|kkkkkkk|.kkkkk.|.k.k.k.|....... ...nn..|..n....|.rrrrr.|rrwrrrr|rrrrrrr|rrrrrrr|.rrrrr. ...n...|..nnn..|.nnnnn.|nnnnnnn|.wwwww.|.wwyyw.|.wwyyw. ..yy...|.yy....|yyyyyy.|...yy..|..yy...|.yy....|.y..... .pp.pp.|ppp.ppp|.ppypp.|..yyy..|.ppypp.|ppp.ppp|.pp.pp. ..kkkkk|..k...k|..k...k|..k...k|kkk.kkk|kkk.kkk|.k...k. gg...gg|ggggggg|gkgggkg|ggggggg|.gg.gg.|.ggggg.|..ggg.. .rrrrr.|rrwwwrr|rwrrrwr|rwrwrwr|rwrrrwr|rrwwwrr|.rrrrr.'.split(' ').map(s=>s.split('|'));
+const P={r:'#e0304a',y:'#f0a800',b:'#2a6ae0',w:'#8fc4ff',g:'#2aa052',n:'#8a5a2a',o:'#f07820',k:'#23283f',c:'#0aa0a8',m:'#b040d0',p:'#e86aa8'};
+Juego({id:'memoria',nombre:'Parejas',tono:'#0f6a72',tono2:'#0a3a4a',niveles:['12 cartas','20 cartas','30 cartas'],nivel:1,
+ opciones:[{id:'modo',nombre:'Modo',v:['tiempo','intentos']}],
+ ayuda:['Voltea dos cartas con {5}. Si son iguales, se quedan.','Muévete con {mover}. En modo tiempo gana el más rápido; en intentos, quien voltea menos.'],
+ portada(t){degr(0,0,C.W,C.H,'#0f6a72','#0a3a4a');C.centrar(true);for(let i=0;i<8;i++){const x=6+i%4*22,y=22+(i>>2)*17,a=(t*.04+i*.7)%6;carta(x,y,18,15,i,a<3?Math.min(1,Math.abs(Math.sin(a*1.05))*3):0)}C.centrar(false)},
+ robot(g,t){if(t%9||g.esp)return;g.mem??={};for(const i of g.ab)g.mem[i]=g.l[i];let m;const lib=g.l.map((_,i)=>i).filter(i=>!g.ok[i]&&!g.ab.includes(i));if(g.ab.length)m=lib.find(i=>g.mem[i]===g.l[g.ab[0]]&&Math.random()<.9);else{m=lib.find(i=>i in g.mem&&lib.some(j=>j!==i&&g.mem[j]===g.mem[i]))}if(m===undefined){const n=lib.filter(i=>!(i in g.mem));m=n.length?n[C.ent(n.length)]:lib[C.ent(lib.length)]}g.cx=m%g.co;g.cy=m/g.co|0;g.tecla('5')},
+ inicio(op){const[co,fi]=[[4,3],[5,4],[6,5]][op.nivel],n=co*fi,l=C.mezcla(C.mezcla([...D.keys()]).slice(0,n/2).flatMap(x=>[x,x])),w=Math.floor(94/co)-2,h=Math.floor(56/fi)-1;return{fija:true,tranquilo:false,co,l,ok:l.map(_=>0),gi:l.map(_=>0),ab:[],cx:0,cy:0,esp:0,int:0,t:0,
+  tecla(k){if(C.nav(this,k,co,fi))return;if(k!=='5')return;const i=this.cy*co+this.cx;if(this.esp){this.cierra()}if(this.ok[i]||this.ab.includes(i))return;this.ab.push(i);C.son('pop');if(this.ab.length===2){this.int++;const[a,b]=this.ab;if(l[a]===l[b]){this.ok[a]=this.ok[b]=1;this.ab=[];C.son('moneda');if(this.ok.every(x=>x)){const s=Math.floor(this.t/30);C.fin({titulo:'¡Completo!',gano:true,puntos:op.modo?Math.max(1,n*20-this.int*10):Math.max(1,n*12-s*2),detalle:op.modo?this.int+' intentos':s+' segundos'})}}else this.esp=24}},
+  cierra(){this.esp=0;this.ab=[]},
+  toca(x,y){const c=Math.floor((x-1)/(w+2)),f=Math.floor((y-11)/(h+1));if(c>=0&&c<co&&f>=0&&f<fi){this.cx=c;this.cy=f;this.tecla('5')}},
+  paso(){this.t++;if(this.esp&&!--this.esp)this.cierra();l.forEach((_,i)=>{const m=this.ok[i]||this.ab.includes(i)?1:0;this.gi[i]+=C.lim(m-this.gi[i],-.25,.25)})},
+  pinta(){l.forEach((v,i)=>{const x=1+i%co*(w+2),y=11+(i/co|0)*(h+1);carta(x,y,w,h,v,this.gi[i],this.ok[i])});C.cursor(1+this.cx*(w+2),11+this.cy*(h+1),w,h,'#ffd21f');C.marcador(op.modo?'Intentos '+this.int:Math.floor(this.t/30)+' s',this.ok.filter(x=>x).length/2+' de '+n/2)}}}});
+function carta(x,y,w,h,v,g,ok){const a=Math.max(1,Math.round(Math.abs(g*2-1)*w)),X=x+((w-a)>>1);if(g<.5){caja(X,y,a,h,'#0a2a3a');caja(X,y,a,h-1,'#f07050');if(a>6)for(let j=2;j<h-3;j+=3)for(let i=2+(j%2);i<a-2;i+=3)px(X+i,y+j,'#ffc0a0')}else{caja(X,y,a,h,'#0a2a3a');caja(X,y,a,h-1,ok?'#dff4e4':'#ffffff');if(a>=w-1)sprite(D[v],x+((w-7)>>1),y+((h-8)>>1),P)}}
+}
+</script>
+</body>
+</html>

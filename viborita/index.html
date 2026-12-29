@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La viborita</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../comun/consola.css">
+</head>
+<body>
+<script src="../comun/consola.js" data-nombre="La viborita" data-botones="5:Girar"></script>
+<script src="../comun/juego.js"></script>
+<script>
+{
+const C=Consola,{px,caja,vela,degr,texto,centro,ancho,sprite,disco,linea,marco,sombra}=C;
+/* Como Snake II: se sale por un lado y entra por el otro, laberintos y un bicho que da puntos extra si llegas a tiempo. */
+const DIR={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const S=4,FONDO='#a9c95a',FON2='#b4d266',OSC='#22301a';
+const BICHO=['.#..#.','######','#.##.#','######','.#..#.'];
+Juego({id:'viborita',nombre:'La viborita',tono:'#6f9a3a',
+ niveles:['1','2','3','4','5','6','7','8','9'],nivel:3,
+ opciones:[{id:'lab',nombre:'Muros',v:['no','caja','túnel','molino','cuartos']}],
+ ayuda:['Come para crecer. Usa {mover} para girar.','Si te muerdes o chocas con un muro, se acaba.','Sin muros sales por un lado y entras por el otro.','El bicho da más puntos si llegas pronto.'],
+ portada(t){degr(0,0,C.W,C.H,FON2,'#7ea23c');C.centrar(true);for(let i=0;i<26;i++){const u=t*.09-i*.17,x=48+Math.sin(u)*34,y=36+Math.sin(u*2)*13;disco(x,y,i?3:4,i?OSC:'#3a5226');if(!i){px(x-1,y-1,FON2);px(x+1,y-1,FON2)}}C.centrar(false)},
+ fondo(){caja(0,0,C.W,C.H,'#7f9f3f')},
+ robot(g){ // busca el camino más corto a la comida
+  if(g.t%g.v)return;const k=(x,y)=>y*g.c+x,oc=new Set(g.s.slice(0,-1).map(p=>k(...p))),q=[g.s[0]],de=new Map([[k(...g.s[0]),null]]);let fin=null;
+  while(q.length&&!fin){const p=q.shift();for(const[n,d]of Object.entries(DIR)){const x=(p[0]+d[0]+g.c)%g.c,y=(p[1]+d[1]+g.f)%g.f,i=k(x,y);if(de.has(i)||oc.has(i)||g.m.has(i))continue;de.set(i,[p,n]);q.push([x,y]);if(x===g.com[0]&&y===g.com[1]){fin=[x,y];break}}}
+  let n=null,p=fin||q[q.length-1];if(!p||de.size<2)return;p=fin||[...de.keys()].slice(-1).map(i=>[i%g.c,i/g.c|0])[0];while(de.get(k(...p))){[p,n]=de.get(k(...p))}if(n)C.toque(n)},
+ inicio(op){
+  const c=Math.floor((C.W-2)/S),f=Math.floor((C.H-13)/S),ox=(C.W-c*S)>>1,oy=11+((C.H-12-f*S)>>1),m=new Set(),k=(x,y)=>y*c+x,put=(x,y)=>m.add(k(x,y)),cx=c>>1,cy=f>>1;
+  if(op.lab===1||op.lab===4)for(let x=0;x<c;x++)for(let y=0;y<f;y++)if(!x||!y||x===c-1||y===f-1)put(x,y);
+  if(op.lab===2)for(let x=0;x<c;x++)if(x<c*.3||x>c*.7){put(x,0);put(x,f-1)}else if(Math.abs(x-cx)>2){put(x,3);put(x,f-4)}
+  if(op.lab===3){for(let y=0;y<f*.42;y++){put(Math.round(c*.3),y);put(Math.round(c*.7),f-1-y)}for(let x=0;x<c*.24;x++){put(x,f-4);put(c-1-x,3)}}
+  if(op.lab===4){for(let y=1;y<f-1;y++)if(Math.abs(y-cy)>1)put(Math.round(c*.66),y);for(let x=1;x<c-1;x++)if(x>c*.72||x<c*.2)put(x,cy)}
+  const g={ocho:false,c,f,m,s:[],d:'right',cola:[],t:0,v:Math.max(2,11-op.nivel),pts:0,com:[0,0],bi:null,n:0,crece:4,tranquilo:false,
+   libre(){let p,i=0;do p=[C.ent(c),C.ent(f)];while((m.has(k(...p))||this.s.some(q=>q[0]===p[0]&&q[1]===p[1])||(this.com[0]===p[0]&&this.com[1]===p[1])||(this.bi&&p[1]===this.bi.y&&Math.abs(p[0]-this.bi.x)<2))&&++i<900);return p},
+   tecla(n){if(n==='5'||!DIR[n])return;const u=this.cola.length?this.cola[this.cola.length-1]:this.d;if(u!==n&&DIR[u][0]+DIR[n][0]+DIR[u][1]+DIR[n][1]!==0&&this.cola.length<2)this.cola.push(n);else if(u!==n&&this.cola.length<2&&DIR[u][0]!==-DIR[n][0])this.cola.push(n)},
+   toca(x,y){const h=this.s[0],dx=x-(ox+h[0]*S),dy=y-(oy+h[1]*S);this.tecla(DIR[this.d][0]?(dy>0?'down':'up'):(dx>0?'right':'left'))},
+   paso(){this.t++;if(this.bi&&--this.bi.t<=0)this.bi=null;if(this.t%this.v)return;
+    if(this.cola.length)this.d=this.cola.shift();const d=DIR[this.d],h=this.s[0],p=[(h[0]+d[0]+c)%c,(h[1]+d[1]+f)%f];
+    if(m.has(k(...p))||this.s.slice(0,-1).some(q=>q[0]===p[0]&&q[1]===p[1]))return C.fin({titulo:'¡Chocaste!',puntos:this.pts,gano:false,detalle:'Largo: '+this.s.length});
+    this.s.unshift(p);if(this.crece)this.crece--;else this.s.pop();
+    if(p[0]===this.com[0]&&p[1]===this.com[1]){this.pts+=op.nivel+1;this.crece++;this.gor=0;C.son('pop');this.com=this.libre();if(++this.n%5===0){const q=this.libre();this.bi={x:Math.min(q[0],c-2),y:q[1],t:150,k:C.ent(3)};if(m.has(k(this.bi.x+1,q[1])))this.bi=null}}
+    else if(this.bi&&p[1]===this.bi.y&&(p[0]===this.bi.x||p[0]===this.bi.x+1)){this.pts+=(op.nivel+1)*2+Math.ceil(this.bi.t/8);this.bi=null;this.crece++;C.son('moneda')}},
+   pinta(){for(let y=0;y<f;y++)for(let x=0;x<c;x++)caja(ox+x*S,oy+y*S,S,S,(x+y)&1?FONDO:FON2);
+    for(const i of m){const x=ox+i%c*S,y=oy+(i/c|0)*S;caja(x,y,S,S,'#4a5d2c');caja(x,y,S-1,S-1,'#6f8a40')}
+    const X=p=>ox+p[0]*S,Y=p=>oy+p[1]*S,[a,b]=[X(this.com),Y(this.com)];if(this.t%16<12){caja(a+1,b,2,4,'#c8203c');caja(a,b+1,4,2,'#c8203c');px(a+1,b+1,'#ffd0d0')}
+    if(this.bi){sprite(BICHO,X([this.bi.x,0])+1,Y([0,this.bi.y])-1,{'#':['#6a1fa0','#a04a10','#0f5f8a'][this.bi.k]});const w=Math.round(this.bi.t/150*22);caja((C.W>>1)-11,4,22,2,'#3a4560');caja((C.W>>1)-11,4,w,2,'#ffd21f')}
+    this.s.forEach((p,i)=>{const n=this.s[i+1];caja(X(p),Y(p),3,3,OSC);if(n&&Math.abs(n[0]-p[0])+Math.abs(n[1]-p[1])===1){caja((X(p)+X(n))/2,(Y(p)+Y(n))/2,3,3,OSC)}if(i&&i%2)px(X(p)+1,Y(p)+1,'#5d7a36')});
+    const h=this.s[0],d=DIR[this.d];caja(X(h)-(d[1]?0:0),Y(h),4,4,OSC);px(X(h)+(d[0]?1:0),Y(h)+(d[0]?0:1),'#ffffff');px(X(h)+(d[0]?1:3),Y(h)+(d[0]?3:1),'#ffffff');
+    if(Math.abs(h[0]-this.com[0])+Math.abs(h[1]-this.com[1])<3)caja(X(h)+(d[0]>0?3:d[0]<0?0:1),Y(h)+(d[1]>0?3:d[1]<0?0:1),d[0]?1:2,d[0]?2:1,'#ff8f8f');
+    C.marcador(String(this.pts).padStart(4,'0'),'Nivel '+(op.nivel+1))}};
+  let y0=cy;while([...Array(9)].some((_,i)=>m.has(k(2+i,y0)))&&y0<f-1)y0++;if(y0>=f-1){y0=cy;while([...Array(9)].some((_,i)=>m.has(k(2+i,y0)))&&y0>0)y0--}
+  for(let i=0;i<4;i++)g.s.push([5-i,y0]);g.com=g.libre();return g}});
+}
+</script>
+</body>
+</html>
