@@ -11,7 +11,7 @@ const Consola=(()=>{
   const $=i=>document.getElementById(i);
   // abierto dentro de la página de juegos ('portal'), como muestra que se juega sola ('demo') o como foto fija (#foto-300)
   const cfg=window.CONSOLA||document.currentScript.dataset,EN=parent!==window?window.name.split(':')[0]:'',FOTO=+(location.hash.match(/^#foto-(\d+)/)||[])[1]||0,DEMO=EN==='demo'||!!FOTO,PORTAL=EN==='portal',salir=()=>parent.postMessage('portal:salir','*');
-  if(!DEMO){const l=document.createElement('link');l.rel='stylesheet';l.href='../comun/movil.css';l.media='(pointer:coarse)';document.head.append(l)}
+  if(!DEMO){const l=document.createElement('link');l.rel='stylesheet';l.href='../comun/movil.css';l.media='(pointer:coarse)';l.onload=()=>medir();document.head.append(l)}
   {const bs=(cfg.botones||'5:Elegir').split(',').map(b=>b.split(':')),n=bs.length;
   document.body.insertAdjacentHTML('afterbegin',`<main><h1>${cfg.nombre}</h1><div class="con"><section class="tel" id="tel" aria-label="Consola">
     <div class="ala"><div class="fila"><button class="soft" data-k="izq" id="sizq"></button></div>
@@ -20,11 +20,13 @@ const Consola=(()=>{
     <div class="ala"><div class="fila"><button class="soft" data-k="der" id="sder"></button><button id="pant" aria-label="Pantalla completa"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div>
       <div class="accion${n===1?' uno':''}">${bs.map(([k,t],i)=>`<button data-k="${k}"${i===n-1&&n!==2?' class="gran"':''}>${k}<small>${t}</small></button>`).join('')}</div></div>
   </section></div></main>`)}
-  const lcd=$('lcd'),vis=lcd.getContext('2d'),mem=document.createElement('canvas'),mc=mem.getContext('2d'),reja=document.createElement('canvas'),tactil=matchMedia(DEMO?'not all':'(pointer:coarse)');
+  const lcd=$('lcd'),vis=lcd.getContext('2d',{alpha:false}),mem=document.createElement('canvas'),mc=mem.getContext('2d'),reja=document.createElement('canvas'),tactil=matchMedia(DEMO?'not all':'(pointer:coarse)');
   let img,fb;
   function medir(){
     const d=window.devicePixelRatio||1,vw=Math.round(innerWidth*d),vh=Math.round(innerHeight*d);
-    if(tactil.matches){W=96;H=68;E=8;lcd.style.width=lcd.style.height=''}
+    if(tactil.matches){W=96;H=68;lcd.style.width=lcd.style.height='';
+      // cada cuadro del juego ocupa un número justo de puntos de la pantalla, para que se vea nítido
+      const x=(lcd.clientHeight||340)*d/68;E=Math.min(16,Math.max(4,Math.floor(x)));if(E/x>.93&&E/x<=1){lcd.style.height=68*E/d+'px';lcd.style.width=96*E/d+'px'}else E=Math.min(16,Math.max(6,Math.ceil(x)))}
     else{E=Math.max(1,Math.floor(Math.min(vw/96,vh/68)));W=Math.ceil(vw/E);H=Math.ceil(vh/E);lcd.style.width=W*E/d+'px';lcd.style.height=H*E/d+'px'}
     mem.width=W;mem.height=H;lcd.width=reja.width=W*E;lcd.height=reja.height=H*E;vis.imageSmoothingEnabled=false;
     img=mc.createImageData(W,H);fb=new Uint32Array(img.data.buffer);
@@ -79,10 +81,16 @@ const Consola=(()=>{
   addEventListener('keydown',e=>{const k=TEC[e.code];if(!k||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();if(!e.repeat){if(k!=='der')primera();luz(k,true);baja(k)}});
   addEventListener('keyup',e=>{const k=TEC[e.code];if(k){luz(k,false);sube(k)}});
   const vibra=()=>{try{navigator.vibrate?.(9)}catch{}};
+  const aprieta=(b,e)=>{if(e.button)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('on');vibra();baja(b.dataset.k)};
   document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k,fin=()=>{b.classList.remove('on');sube(k)};
-    b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('on');vibra();baja(k)});
+    b.addEventListener('pointerdown',e=>aprieta(b,e));
     for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,fin);
     b.addEventListener('click',e=>{if(e.detail===0){baja(k);sube(k)}})});   // lectores de pantalla
+  // un toque cerca de un botón de acción, aunque no le dé justo, también cuenta
+  {const ac=document.querySelector('.accion'),bs=[...ac.children];ac.closest('.ala').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;
+    const[d,b]=bs.map(b=>{const r=b.getBoundingClientRect();return[Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom)),b]}).sort((p,q)=>p[0]-q[0])[0];if(d<34)aprieta(b,e)})}
+  // el sonido del celular solo se puede encender al levantar el dedo
+  for(const n of['pointerup','touchend','click'])addEventListener(n,()=>{if(ac&&ac.state!=='running')ac.resume().catch(()=>{})},{passive:true});
   // posición dentro de un elemento, de -1 a 1, aunque la consola esté girada
   const girada=()=>new DOMMatrix(getComputedStyle(document.querySelector('.con')).transform).b>.5;
   const dentro=(el,e)=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.x)/r.width*2-1,y=(e.clientY-r.y)/r.height*2-1;return girada()?[y,-x]:[x,y]};
@@ -92,7 +100,7 @@ const Consola=(()=>{
       else n.add(Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up'))}
     for(const k of['up','down','left','right'])if(n.has(k)!==pul.has(k)){luz(k,n.has(k));if(n.has(k)){vibra();baja(k)}else sube(k)}};
   const sueltaCruz=()=>{dedo=null;for(const k of['up','down','left','right']){luz(k,false);sube(k)}};
-  cruz.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();dedo=e.pointerId;try{cruz.setPointerCapture(dedo)}catch{}apunta(e)});
+  cruz.closest('.ala').addEventListener('pointerdown',e=>{if(e.button||e.target.closest('button'))return;e.preventDefault();dedo=e.pointerId;try{cruz.setPointerCapture(dedo)}catch{}apunta(e)});   // vale todo el lado izquierdo, no solo el círculo
   cruz.addEventListener('pointermove',e=>{if(e.pointerId===dedo)apunta(e)});
   for(const n of['pointerup','pointercancel','lostpointercapture'])cruz.addEventListener(n,e=>{if(e.pointerId===dedo)sueltaCruz()});
   $('lcd').addEventListener('pointerdown',e=>{e.preventDefault();const[a,b]=dentro($('lcd'),e),x=(a+1)*W/2,y=(b+1)*H/2;
